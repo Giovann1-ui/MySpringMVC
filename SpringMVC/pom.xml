@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  CLIENT / DEVELOPER pom : the test webapp that uses the framework, built as a .war
+  and deployed to Tomcat 10 with Cargo.
+
+  1) Build the framework first :   (in sprintlab/)  mvn clean install
+  2) Build + deploy the webapp :   (in sprintlab-test/)      mvn clean package cargo:redeploy
+     Credentials :  -Dtomcat.username=admin -Dtomcat.password=admin
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>mg.springmvcdev</groupId>
+    <artifactId>springmvcdev</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>war</packaging>
+    <name>springmvcdev</name>
+
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <jakarta.servlet.version>6.0.0</jakarta.servlet.version>
+
+        <!-- Tomcat target (override with -D on the command line) -->
+        <tomcat.host>localhost</tomcat.host>
+        <tomcat.port>8080</tomcat.port>
+        <tomcat.username>robot</tomcat.username>
+        <tomcat.password>gjgh</tomcat.password>
+        <app.context>/myspringmvc</app.context>
+    </properties>
+
+    <dependencies>
+        <!-- The framework built in the other project -->
+        <dependency>
+            <groupId>mg.myspringmvc</groupId>
+            <artifactId>myspringmvc</artifactId>
+            <version>1.0-SNAPSHOT</version>
+        </dependency>
+
+        <!-- Provided by Tomcat -->
+        <dependency>
+            <groupId>jakarta.servlet</groupId>
+            <artifactId>jakarta.servlet-api</artifactId>
+            <version>${jakarta.servlet.version}</version>
+            <scope>provided</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <!-- War will be named sprinttest.war -> context /sprinttest -->
+        <finalName>sprinttest</finalName>
+
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.13.0</version>
+                <configuration>
+                    <release>21</release>
+                    <parameters>true</parameters>
+                </configuration>
+            </plugin>
+
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-war-plugin</artifactId>
+                <version>3.4.0</version>
+                <configuration>
+                    <failOnMissingWebXml>true</failOnMissingWebXml>
+                </configuration>
+            </plugin>
+
+            <!-- Deploys the war to a running Tomcat 10 through its Manager app -->
+            <plugin>
+                <groupId>org.codehaus.cargo</groupId>
+                <artifactId>cargo-maven3-plugin</artifactId>
+                <version>1.10.14</version>
+                <configuration>
+                    <container>
+                        <containerId>tomcat10x</containerId>
+                        <type>remote</type>
+                    </container>
+                    <configuration>
+                        <type>runtime</type>
+                        <properties>
+                            <cargo.hostname>${tomcat.host}</cargo.hostname>
+                            <cargo.servlet.port>${tomcat.port}</cargo.servlet.port>
+                            <cargo.remote.username>${tomcat.username}</cargo.remote.username>
+                            <cargo.remote.password>${tomcat.password}</cargo.remote.password>
+                        </properties>
+                    </configuration>
+                    <deployables>
+                        <deployable>
+                            <groupId>${project.groupId}</groupId>
+                            <artifactId>${project.artifactId}</artifactId>
+                            <type>war</type>
+                            <properties>
+                                <context>${app.context}</context>
+                            </properties>
+                        </deployable>
+                    </deployables>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>
