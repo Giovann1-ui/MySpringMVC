@@ -17,19 +17,30 @@
   -->
 
 <web-app xmlns="http://java.sun.com/xml/ns/j2ee"
-         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://java.sun.com/xml/ns/j2ee http://java.sun.com/xml/ns/j2ee/web-app_2_4.xsd"
-         version="2.4">
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://java.sun.com/xml/ns/j2ee http://java.sun.com/xml/ns/j2ee/web-app_2_4.xsd"
+  version="2.4">
 
-  <display-name>Cargo Archetype Web Application for demonstrating the starting and stopping of a container remotely with the application deployed on it using Cargo Daemon</display-name>
+  <display-name>Cargo Archetype Web Application for demonstrating the starting and stopping of a
+    container remotely with the application deployed on it using Cargo Daemon</display-name>
 
   <servlet>
-        <servlet-name>httpwall</servlet-name>
-        <servlet-class>mg.myspringmvc.controller.Url</servlet-class>
-    </servlet>
+    <servlet-name>httpwall</servlet-name>
+    <servlet-class>mg.myspringmvc.controller.Url</servlet-class>
+  </servlet>
 
-    <servlet-mapping>
-        <servlet-name>httpwall</servlet-name>
-        <url-pattern>/</url-pattern>
-    </servlet-mapping>
+  <servlet-mapping>
+    <servlet-name>httpwall</servlet-name>
+    <url-pattern>/</url-pattern>
+  </servlet-mapping>
+
+  <context-param>
+    <param-name>package_list</param-name>
+    <param-value>/</param-value>
+  </context-param>
+  <context-param>
+    <param-name>list_separator</param-name>
+    <param-value>,</param-value>
+  </context-param>
+
 </web-app>
