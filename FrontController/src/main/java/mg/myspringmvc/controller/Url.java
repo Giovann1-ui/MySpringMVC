@@ -1,11 +1,5 @@
 package mg.myspringmvc.controller;
 
-import mg.myspringmvc.utils.UrlUtils;
-import mg.myspringmvc.core.AppInitializer;
-import mg.myspringmvc.core.mapping.MethodMapping;
-import mg.myspringmvc.core.mapping.RouteMapping;
-import mg.myspringmvc.core.mapping.UrlInfo;
-
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.util.List;
@@ -15,6 +9,11 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import mg.myspringmvc.core.AppInitializer;
+import mg.myspringmvc.core.mapping.MethodMapping;
+import mg.myspringmvc.core.mapping.RouteMapping;
+import mg.myspringmvc.core.mapping.UrlInfo;
+import mg.myspringmvc.utils.UrlUtils;
 
 public class Url extends HttpServlet {
     //? GESTION DES REQUETES HTTP
@@ -67,6 +66,7 @@ public class Url extends HttpServlet {
                 UrlInfo urlInfo = entry.getKey();
                 MethodMapping methodMapping = entry.getValue();
                 if (urlInfo.getRoute().equals(path)
+                    && request.getMethod().equalsIgnoreCase(urlInfo.getHttpMethode().name())
                     ) {
                     out.println(methodMapping.toString());
                 }

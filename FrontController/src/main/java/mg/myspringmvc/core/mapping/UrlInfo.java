@@ -1,10 +1,14 @@
 package mg.myspringmvc.core.mapping;
 
+import mg.myspringmvc.annotation.enums.HTTPMethode;
+
 public class UrlInfo {
     String route;
+    HTTPMethode httpMethode;
 
-    public UrlInfo(String route) {
+    public UrlInfo(String route, HTTPMethode httpMethode) {
         this.route = route;
+        this.httpMethode = httpMethode == null ? HTTPMethode.GET : httpMethode;
     }
 
     public String getRoute() {
@@ -15,6 +19,14 @@ public class UrlInfo {
         this.route = route;
     }
 
+    public HTTPMethode getHttpMethode() {
+        return httpMethode;
+    }
+
+    public void setHttpMethode(HTTPMethode httpMethode) {
+        this.httpMethode = httpMethode;
+    }
+
     @Override
     public boolean equals(Object obj) {
         if (this == obj)
@@ -22,12 +34,12 @@ public class UrlInfo {
         if (obj == null || getClass() != obj.getClass())
             return false;
         UrlInfo url = (UrlInfo) obj;
-        return url.getRoute().equals(getRoute());
+        return url.getRoute().equals(getRoute()) && url.getHttpMethode().equals(getHttpMethode());
     }
     
     @Override
     public int hashCode() {
-        return route.hashCode();
+        return route.hashCode() * 31 + httpMethode.hashCode();
     }
 
 }
