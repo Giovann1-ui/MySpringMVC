@@ -7,12 +7,14 @@ import mg.myspringmvc.annotation.enums.HTTPMethode;
 @Controller
 public class TestController {
     @MapUrl(path = "/home", method = HTTPMethode.GET)
-    public void homeMethod() {
+    public String homeMethod() {
         System.out.println("home method executed.");
+        return "home method executed.";
     }
 
     @MapUrl(path = "/home/v2", method =  HTTPMethode.POST)
-    public void homeMethodVersion2() {
-        System.out.println("homeMethodVersion2 method executed.");
+    public String homeMethodPost() {
+        System.out.println("homeMethodPost method executed.");
+        return "homeMethodPost method executed.";
     }
 }

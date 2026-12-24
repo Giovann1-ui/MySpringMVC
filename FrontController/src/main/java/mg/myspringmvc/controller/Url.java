@@ -69,6 +69,8 @@ public class Url extends HttpServlet {
                     && request.getMethod().equalsIgnoreCase(urlInfo.getHttpMethode().name())
                     ) {
                     out.println(methodMapping.toString());
+                    out.println("---------------[EXECUTE]---------------");
+                    out.println(methodMapping.executeMethod());
                 }
             }
 
