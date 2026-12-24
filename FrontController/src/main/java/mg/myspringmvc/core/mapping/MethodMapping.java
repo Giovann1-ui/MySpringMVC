@@ -1,5 +1,6 @@
 package mg.myspringmvc.core.mapping;
 
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 
 import mg.myspringmvc.annotation.enums.HTTPMethode;
@@ -37,6 +38,21 @@ public class MethodMapping {
     public void setHttpMethode(HTTPMethode httpMethode) {
         this.httpMethode = httpMethode;
     }
+    
+    public Object executeMethod(){
+        try {
+            return method.invoke(controllerClass.getDeclaredConstructor().newInstance());
+        } catch (InvocationTargetException e) {
+            // l'erreur vient du controller : on garde la vraie cause, pas l'enveloppe de la reflexion
+            throw executionError(e.getCause());
+        } catch (Exception e) {
+            throw executionError(e);
+        }
+    }
+
+    private RuntimeException executionError(Throwable cause) {
+        return new RuntimeException("Failed to execute method: " + method.getName() + " in controller: " + controllerClass.getName(), cause);
+    }
 
     private String debugLog() {
         StringBuilder sb = new StringBuilder();
@@ -53,9 +69,9 @@ public class MethodMapping {
 
         return sb.toString();
     }
+ 
     @Override
     public String toString() {
         return debugLog();
     }
-
 }

@@ -24,7 +24,7 @@ public class Url extends HttpServlet {
         try {
             processRequest(req, resp);
         } catch (Exception e) {
-            System.err.println("Error occurred while processing request: " + e.getMessage());
+            handleError(resp, e);
         }
     }
 
@@ -34,7 +34,24 @@ public class Url extends HttpServlet {
         try {
             processRequest(req, resp);
         } catch (Exception e) {
-            System.err.println("Error occurred while processing request: " + e.getMessage());
+            handleError(resp, e);
+        }
+    }
+
+    //? EN CAS D'ERREUR | log la vraie cause et renvoie un code 500
+    private void handleError(HttpServletResponse response, Exception e) throws IOException {
+        System.err.println("Error occurred while processing request: " + e.getMessage());
+        e.printStackTrace();
+
+        // impossible de changer le code si la reponse est deja partie
+        if (response.isCommitted()) {
+            return;
+        }
+        response.reset();
+        response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+        response.setContentType("text/plain;charset=UTF-8");
+        try (PrintWriter out = response.getWriter()) {
+            out.println("Error 500 : " + e.getMessage());
         }
     }
 
@@ -56,20 +73,29 @@ public class Url extends HttpServlet {
         }
 
         Map<UrlInfo, MethodMapping> mappings = RouteMapping.scanAndBuildMapping(listClass);
-        // get all mapped methods and print them for debugging
+        MethodMapping matched = null;
+        for (Map.Entry<UrlInfo, MethodMapping> entry : mappings.entrySet()) {
+            UrlInfo urlInfo = entry.getKey();
+            if (urlInfo.getRoute().equals(path)
+                && request.getMethod().equalsIgnoreCase(urlInfo.getHttpMethode().name())
+                ) {
+                matched = entry.getValue();
+            }
+        }
+
+        // execute avant d'ecrire la reponse, pour pouvoir encore renvoyer un code 500
+        String result = matched == null ? null : String.valueOf(matched.executeMethod());
+
+        // print the mapped method for debugging
         try (PrintWriter out = response.getWriter()) {
             out.println("\nThe called url : " + request.getRequestURI() );
 
             out.println("\nRequested Path: " + path);
             out.println("Mapped Methods:");
-            for (Map.Entry<UrlInfo, MethodMapping> entry : mappings.entrySet()) {
-                UrlInfo urlInfo = entry.getKey();
-                MethodMapping methodMapping = entry.getValue();
-                if (urlInfo.getRoute().equals(path)
-                    && request.getMethod().equalsIgnoreCase(urlInfo.getHttpMethode().name())
-                    ) {
-                    out.println(methodMapping.toString());
-                }
+            if (matched != null) {
+                out.println(matched.toString());
+                out.println("---------------[EXECUTE]---------------");
+                out.println(result);
             }
 
             out.println("\nListe des controllers :");
