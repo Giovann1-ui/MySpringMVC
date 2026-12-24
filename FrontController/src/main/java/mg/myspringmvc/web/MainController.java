@@ -1,4 +1,4 @@
-package mg.myspringmvc.controller;
+package mg.myspringmvc.web;
 
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -15,7 +15,7 @@ import mg.myspringmvc.core.mapping.RouteMapping;
 import mg.myspringmvc.core.mapping.UrlInfo;
 import mg.myspringmvc.utils.UrlUtils;
 
-public class Url extends HttpServlet {
+public class MainController extends HttpServlet {
     //? GESTION DES REQUETES HTTP
 
     @Override
@@ -67,7 +67,7 @@ public class Url extends HttpServlet {
         if (listClass == null) {
             response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             try (PrintWriter out = response.getWriter()) {
-                out.println("Framework not initialized: InitializerContextListener missing in web.xml");
+                out.println("Framework not initialized: AppInitializer missing in web.xml");
             }
             return;
         }

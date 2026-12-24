@@ -26,7 +26,7 @@
 
   <servlet>
     <servlet-name>httpwall</servlet-name>
-    <servlet-class>mg.myspringmvc.controller.Url</servlet-class>
+    <servlet-class>mg.myspringmvc.web.MainController</servlet-class>
   </servlet>
 
   <servlet-mapping>
