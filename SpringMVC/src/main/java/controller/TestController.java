@@ -1,10 +1,12 @@
 package controller;
 
 import mg.myspringmvc.annotation.Controller;
+import mg.myspringmvc.annotation.MapUrl;
 
 @Controller
 public class TestController {
-    public void testMethod() {
-        System.out.println("Test method executed.");
+    @MapUrl(path = "/home")
+    public void home() {
+        System.out.println("home method executed.");
     }
 }
