@@ -59,6 +59,8 @@ public class Url extends HttpServlet {
         Map<UrlInfo, MethodMapping> mappings = RouteMapping.scanAndBuildMapping(listClass);
         // get all mapped methods and print them for debugging
         try (PrintWriter out = response.getWriter()) {
+            out.println("\nThe called url : " + request.getRequestURI() );
+
             out.println("\nRequested Path: " + path);
             out.println("Mapped Methods:");
             for (Map.Entry<UrlInfo, MethodMapping> entry : mappings.entrySet()) {
@@ -68,6 +70,11 @@ public class Url extends HttpServlet {
                     ) {
                     out.println(methodMapping.toString());
                 }
+            }
+
+            out.println("\nListe des controllers :");
+            for (Class<?> clazz : listClass) {
+                out.println(" - " + clazz.getName());
             }
         }
     }

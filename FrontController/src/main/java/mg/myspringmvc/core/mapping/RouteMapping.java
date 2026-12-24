@@ -12,6 +12,7 @@ public class RouteMapping {
     private RouteMapping() {
     }
 
+    //! BUILD A MAPPING OF Url(path) AND MethodMapping(class, path, method) | url, method
     public static Map<UrlInfo, MethodMapping> scanAndBuildMapping(List<Class<?>> controllerList) {
         Map<UrlInfo, MethodMapping> methodMap = new HashMap<>();
         for (Class<?> controller : controllerList) {

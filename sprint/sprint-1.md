@@ -2,20 +2,20 @@
 
 ## Framework
 #### Pourquoi ?
-pour savoir quel class est un controller, on doit cree une **anotaion** qui se place sur la classe existante puis compare toute les class qui contient se anatotion pour les attribuer des fonction specifique au controller (__ou d'autre anotation__) dans le futur.
+pour savoir quelle classe est un controller, on doit creer une **annotation** qui se place sur la classe existante, puis chercher toutes les classes qui contiennent cette annotation pour leur attribuer des fonctions specifiques au controller (__ou a d'autres annotations__) dans le futur.
 #### Ajout
-- `anotation.Controller` permet de dire au frame work que cette clase et un controller
-- `utils.classPathScanner` permet de scan tout le repertoire du projet utilisant le framework 
+- `annotation.Controller` permet de dire au framework que cette classe est un controller
+- `utils.ClassPathScanner` permet de scanner les packages du projet utilisant le framework
 #### Modif
-- `url` utilistaion de la fonction `init()` servelet pour initialiser les contexr parm
+- `controller.Url` : utilisation de la fonction `init()` de la servlet pour lire les context params
  
 ## Developper
 #### Comment ?
-pour le developeur pour beneficier de la fontionaliter du framwork le web.xml doit contenir les contexts parameters `pakage_list` et `list_separator` qui permet au framework de siture toute le class du projet
+pour que le developpeur beneficie des fonctionnalites du framework, le web.xml doit contenir les context parameters `package_list` et `list_separator` qui permettent au framework de situer toutes les classes du projet
 ```xml
     <context-param>
         <param-name>package_list</param-name>
-        <param-value>${package.src}</param-value> 
+        <param-value>controller,model</param-value>
     </context-param>
     <context-param>
         <param-name>list_separator</param-name>
@@ -24,9 +24,9 @@ pour le developeur pour beneficier de la fontionaliter du framwork le web.xml do
 ```
 
 # NOTE
-BUT : Afficher les class du cote dev annote par @controller
+BUT : Afficher les classes du cote dev annotees par `@Controller`
 
 # COMMENT
-On ajoute des parametres dans web.xml : package_list = liste tout les package java dans le cote dev, et separator = ,
-Dans le cote framework, on creer l'annotation @controller
-Puis, dans Url.java, on override la fonction init puis on y scanne les packages et liste les class avec annotation
+On ajoute des parametres dans web.xml : package_list = liste de tous les packages java du cote dev (`/` = tout scanner), et separator = ,
+Dans le cote framework, on cree l'annotation `@Controller`
+Puis, dans Url.java, on override la fonction init, puis on y scanne les packages et on liste les classes avec l'annotation

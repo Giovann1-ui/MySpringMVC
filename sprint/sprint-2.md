@@ -1,25 +1,28 @@
-# Implemetation de Sprint 2
+# Implementation de Sprint 2
 ## Framework
 
 ### Pourquoi ?
-on veut que les methode des class contenue dans l'annnotation `@Controller` peuve etre mapper a une requete URL
+on veut que les methodes des classes annotees `@Controller` puissent etre mappees a une URL
 ### MAJ
-- Refactoristion de la classe fille de HttpServelet en ajoutant `AppInitilizer` pour recuperre les information et context parm donner dans les ficher web.xml .
-- Ajout de nouvel annotation `MapUrl` qui se place sur les methode , avec path attribue qui a besoin de string pour set les route utiliser pour apeller les methode dans la class annoter controller .
-- ajout de `ClassScanner` et `UrlUtils` class de support qui aide a la normalisation de url et au scan reflective des methode d'une class .
+- Refactorisation de la classe fille de HttpServlet (`Url`) en ajoutant `AppInitializer` : il recupere les context params du web.xml et scanne les controllers au demarrage (remplace `Url.init()`).
+- Ajout de l'annotation `MapUrl` qui se place sur les methodes, avec un attribut `path` (string, `/` par defaut) qui definit la route de la methode.
+- Ajout de `core.mapping` : `RouteMapping` lit les methodes `@MapUrl` et associe chaque route (`UrlInfo`) a sa methode (`MethodMapping`).
+- Ajout de `UrlUtils`, classe de support qui normalise les URL (`home/` -> `/home`).
+- `Url` affiche la methode qui correspond a l'URL demandee. Elle n'est pas encore executee.
+
 ## Developper
 
-ce qui chage chez le developper 
-- `list_separator` est optionnel avec unne valeur par defaut `,`
-- `AppInitializer` doit etre appeler entant que listner dans le web.xml
+ce qui change chez le developpeur
+- `list_separator` est optionnel avec une valeur par defaut `,`
+- `AppInitializer` doit etre declare en tant que listener dans le web.xml
 
 #### web.xml
 ```xml
     <context-param>
         <param-name>package_list</param-name>
-        <param-value>${package.src}</param-value>
+        <param-value>controller,model</param-value>
     </context-param>
-    <!-- optionel -->
+    <!-- optionnel -->
     <context-param>
         <param-name>list_separator</param-name>
         <param-value>,</param-value>
