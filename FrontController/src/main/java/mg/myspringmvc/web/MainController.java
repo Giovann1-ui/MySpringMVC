@@ -90,13 +90,14 @@ public class MainController extends HttpServlet {
                 // ! C'EST ICI QUE LE CONTROLLER EST EXECUTE | ...
                 // ! ---------------[EXECUTE CONTROLLER]---------------
                 Object objectResult = methodMapping.executeMethod();
-                if (objectResult instanceof ModelView m) {
+                if (methodMapping.isJson()) {
+                    String json = ow.writeValueAsString(objectResult);
+                    response.setContentType("application/json;charset=UTF-8");
+                    response.getWriter().println(json);
+                } else if (objectResult instanceof ModelView m) {
                     viewDispatcher.render(m, request, response);
                 } else if (objectResult instanceof String s) {
                     viewDispatcher.render(new ModelView(s), request, response);
-                } else if (methodMapping.isJson()) {
-                    response.setContentType("application/json");
-                    response.getOutputStream().println(ow.writeValueAsString(methodMapping.executeMethod()));
                 } else {
                     response.setContentType("text/plain;charset=UTF-8");
                     try (PrintWriter out = response.getWriter()) {
