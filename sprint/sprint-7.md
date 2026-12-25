@@ -6,12 +6,12 @@ Exemple :
 ```bash
 curl 'http://localhost:8080/myspringmvc/home?id_test=1'
 ```
-- `/api/data` est la route de la requete
-- `?id=1` est la partie ou transitent les donnees en GET (en POST, elles sont dans le corps de la requete)
+- `/home` est la route de la requete (`/myspringmvc` est le nom de l'application)
+- `?id_test=1` est la partie ou transitent les donnees en GET (en POST, elles sont dans le corps de la requete)
 
 Avec une servlet classique, on doit lire chaque parametre a la main et le convertir, car il arrive toujours en `String` :
 ```java
-int id = Integer.parseInt(request.getParameter("id"));
+int id = Integer.parseInt(request.getParameter("id_test"));
 ```
 Or, avant ce sprint, le controller du developpeur n'avait pas acces au `HttpServletRequest`. Le framework remplit donc directement les parametres de la methode, grace a l'annotation `@RequestParam`.
 #### MAJ

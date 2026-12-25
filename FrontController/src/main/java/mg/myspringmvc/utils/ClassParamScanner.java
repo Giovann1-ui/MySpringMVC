@@ -7,6 +7,11 @@ import java.math.BigDecimal;
 import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -15,6 +20,9 @@ import mg.myspringmvc.annotation.RequestParam;
 import mg.myspringmvc.exception.BadRequestException;
 
 public class ClassParamScanner {
+    private static final Set<Class<?>> WRAPPERS = Set.of(
+            Integer.class, Double.class, Float.class, Long.class,
+            Short.class, Byte.class, Boolean.class, Character.class);
 
     private ClassParamScanner() {
         // private constructor to prevent instantiation
@@ -47,6 +55,22 @@ public class ClassParamScanner {
         String name = (definedName != null && !definedName.value().trim().isEmpty()) ? definedName.value()
                 : parameter.getName();
 
+        //  not a simple type -> an object (or a List/Set) built by ObjectHandler
+        // from the parameters "name.field"
+        if (!isSimpleType(parameter.getType())) {
+            Object value = ObjectHandler.read(name, parameter.getType(), parameter.getParameterizedType(), request);
+            if (value != ObjectHandler.NOT_SET) {
+                return value;
+            }
+            // rien dans la requete : collection vide (comme pour un tableau), sinon null
+            if (parameter.getType() == Set.class) {
+                return new LinkedHashSet<>();
+            }
+            return parameter.getType() == List.class || parameter.getType() == Collection.class
+                    ? new ArrayList<>()
+                    : null;
+        }
+
         String[] values = request.getParameterValues(name);
 
         if (values == null || values.length == 0
@@ -69,7 +93,26 @@ public class ClassParamScanner {
         }
     }
 
-    private static Object parseParameter(String[] values, Class<?> goal) {
+    /**
+     * true for the types that can be built from one text: String, primitives and their wrappers,
+     * BigDecimal, LocalDate, LocalDateTime, Date, enums, and arrays of those.
+     * (package visible: ObjectHandler uses it too)
+     */
+    static boolean isSimpleType(Class<?> type) {
+        if (type.isArray()) {
+            return isSimpleType(type.componentType());
+        }
+        return type.isPrimitive()
+                || type == String.class
+                || type == BigDecimal.class
+                || type == LocalDate.class
+                || type == LocalDateTime.class
+                || type == java.util.Date.class
+                || type.isEnum()
+                || WRAPPERS.contains(type);
+    }
+
+    public static Object parseParameter(String[] values, Class<?> goal) {
         if (goal.isArray()) {
             Class<?> componentType = goal.componentType();
 
@@ -86,7 +129,7 @@ public class ClassParamScanner {
         return parseParameter(values[0], goal);
     }
 
-    private static Object parseParameter(String value, Class<?> goal) {
+    public static Object parseParameter(String value, Class<?> goal) {
         String trimmed = value.trim();
 
         if (goal == String.class) {
@@ -122,6 +165,8 @@ public class ClassParamScanner {
                 throw new IllegalArgumentException("Impossible to convert : '" + value + "' into a char");
             }
             return trimmed.charAt(0);
+        } else if (goal.isEnum()) {
+            return Enum.valueOf((Class) goal, trimmed);
         } else {
             // erreur du developpeur, pas du client : code 500
             throw new UnsupportedOperationException("Unsupported type : " + goal.getName());

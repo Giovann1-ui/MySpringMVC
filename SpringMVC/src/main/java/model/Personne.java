@@ -7,6 +7,10 @@ public class Personne {
     String nom;
     String prenom;
 
+    // obligatoire pour @RequestParam : le framework cree un objet vide, puis appelle les setters
+    public Personne() {
+    }
+
     public Personne(String nom, String prenom) {
         this.nom = nom;
         this.prenom = prenom;

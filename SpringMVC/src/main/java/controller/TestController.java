@@ -5,6 +5,7 @@ import mg.myspringmvc.annotation.MapUrl;
 import mg.myspringmvc.annotation.RequestParam;
 import mg.myspringmvc.annotation.enums.HTTPMethode;
 import mg.myspringmvc.web.ModelView;
+import model.Personne;
 
 @Controller
 public class TestController {
@@ -29,5 +30,23 @@ public class TestController {
     public String homeMethodPost() {
         System.out.println("homeMethodPost method executed.");
         return "index";
+    }
+
+    @MapUrl(path = "/personne", method = HTTPMethode.GET)
+    public ModelView getPersonne(@RequestParam("nom") String nom, @RequestParam("prenom") String prenom) {
+        ModelView modelView = new ModelView("test/personne");
+        Personne personne = new Personne(nom, prenom);
+        modelView.addItem("personne", personne);
+
+        return modelView;
+    }
+
+    // /personne/v2?personne.nom=Doe&personne.prenom=John
+    @MapUrl(path = "/personne/v2", method = HTTPMethode.GET)
+    public ModelView getPersonneV2(@RequestParam("personne") Personne personne) {
+        ModelView modelView = new ModelView("test/personne");
+        modelView.addItem("personne", personne);
+
+        return modelView;
     }
 }
