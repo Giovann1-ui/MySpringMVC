@@ -1,6 +1,7 @@
 package mg.myspringmvc.core;
 
 import mg.myspringmvc.annotation.Controller;
+import mg.myspringmvc.core.mapping.FileMapping;
 import mg.myspringmvc.core.mapping.MethodMapping;
 import mg.myspringmvc.core.mapping.RouteMapping;
 import mg.myspringmvc.core.mapping.UrlInfo;
@@ -27,12 +28,15 @@ public class AppInitializer implements ServletContextListener {
     public static final String ROUTE_MAPPER = "route_mapper";
     public static final String VIEW_DISPATCHER = "view_dispatcher";
     public static final String JSON_CONVERTOR = "json_convertor";
+    public static final String UPLOAD_DIRECTORY_PARAM = "upload_directory";
 
     //? EXCUTE AU DEMARRAGE DE TOMCAT | range la liste des controller dans le context
     @Override
     public void contextInitialized(ServletContextEvent event) {
         ServletContext context = event.getServletContext();
 
+        FileMapping.configureUploadDirectory(context.getInitParameter(UPLOAD_DIRECTORY_PARAM));
+        
         List<Class<?>> controlerList = getControllerClassList(context);
         Map<UrlInfo, MethodMapping> routesMapping = new HashMap<>();
         RouteMapping.scanAndBuildMapping(routesMapping, controlerList);

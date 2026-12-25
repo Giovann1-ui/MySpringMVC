@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 import jakarta.servlet.ServletException;
+import jakarta.servlet.annotation.MultipartConfig;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -18,6 +19,8 @@ import mg.myspringmvc.utils.JsonConvertor;
 import mg.myspringmvc.utils.UrlUtils;
 
 //! CHAQUE REQUETTE HTTP ENTRE ICI AVANT D'ETRE TRAITEE | elle est declaree dans le web.xml
+// obligatoire pour lire les formulaires multipart/form-data (upload de fichiers)
+@MultipartConfig
 public class MainController extends HttpServlet {
     private Map<UrlInfo, MethodMapping> routesMapping;
     private ViewDispatch viewDispatcher;
