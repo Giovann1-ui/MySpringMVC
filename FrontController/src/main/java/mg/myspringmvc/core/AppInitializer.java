@@ -1,11 +1,17 @@
 package mg.myspringmvc.core;
 
 import mg.myspringmvc.annotation.Controller;
+import mg.myspringmvc.core.mapping.MethodMapping;
+import mg.myspringmvc.core.mapping.RouteMapping;
+import mg.myspringmvc.core.mapping.UrlInfo;
 import mg.myspringmvc.utils.ClassPathScanner;
+import mg.myspringmvc.web.ViewDispatch;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import jakarta.servlet.ServletContext;
@@ -16,12 +22,29 @@ public class AppInitializer implements ServletContextListener {
     public static final String PACKAGE_LIST_PARAM = "package_list";
     public static final String LIST_SEPARATOR_PARAM = "list_separator";
     public static final String LIST_CLASS = "list_class";
+    public static final String DEBUG_MODE_PARAM = "debug_mode";
+    public static final String ROUTE_MAPPER = "route_mapper";
+    public static final String VIEW_DISPATCHER = "view_dispatcher";
 
     //? EXCUTE AU DEMARRAGE DE TOMCAT | range la liste des controller dans le context
     @Override
     public void contextInitialized(ServletContextEvent event) {
         ServletContext context = event.getServletContext();
-        context.setAttribute(LIST_CLASS, getControllerClassList(context));
+
+        List<Class<?>> controlerList = getControllerClassList(context);
+        Map<UrlInfo, MethodMapping> routesMapping = new HashMap<>();
+        RouteMapping.scanAndBuildMapping(routesMapping, controlerList);
+        String prefixe = context.getInitParameter("view_prefix");
+        String suffixe = context.getInitParameter("view_suffix");
+        ViewDispatch viewDispatch = new ViewDispatch(prefixe, suffixe);
+
+        context.setAttribute(LIST_CLASS, controlerList);
+        context.setAttribute(ROUTE_MAPPER, routesMapping);
+        context.setAttribute(VIEW_DISPATCHER, viewDispatch);
+
+        // debug_mode est optionnel : false par defaut
+        String debugMode = context.getInitParameter(DEBUG_MODE_PARAM);
+        context.setAttribute(DEBUG_MODE_PARAM, debugMode != null && Boolean.parseBoolean(debugMode.trim()));
     }
 
     public List<Class<?>> getControllerClassList() {
