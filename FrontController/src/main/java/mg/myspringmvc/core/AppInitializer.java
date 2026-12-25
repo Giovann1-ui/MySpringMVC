@@ -14,6 +14,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.ObjectWriter;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+
 import jakarta.servlet.ServletContext;
 import jakarta.servlet.ServletContextEvent;
 import jakarta.servlet.ServletContextListener;
@@ -25,6 +30,7 @@ public class AppInitializer implements ServletContextListener {
     public static final String DEBUG_MODE_PARAM = "debug_mode";
     public static final String ROUTE_MAPPER = "route_mapper";
     public static final String VIEW_DISPATCHER = "view_dispatcher";
+    public static final String OBJ_WRITER = "objectWriter";
 
     //? EXCUTE AU DEMARRAGE DE TOMCAT | range la liste des controller dans le context
     @Override
@@ -37,10 +43,16 @@ public class AppInitializer implements ServletContextListener {
         String prefixe = context.getInitParameter("view_prefix");
         String suffixe = context.getInitParameter("view_suffix");
         ViewDispatch viewDispatch = new ViewDispatch(prefixe, suffixe);
+        ObjectWriter writer = new ObjectMapper()
+                .registerModule(new JavaTimeModule())
+                .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
+                .writer()
+                .withDefaultPrettyPrinter();
 
         context.setAttribute(LIST_CLASS, controlerList);
         context.setAttribute(ROUTE_MAPPER, routesMapping);
         context.setAttribute(VIEW_DISPATCHER, viewDispatch);
+        context.setAttribute(OBJ_WRITER, writer);
 
         // debug_mode est optionnel : false par defaut
         String debugMode = context.getInitParameter(DEBUG_MODE_PARAM);

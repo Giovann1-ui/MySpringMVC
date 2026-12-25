@@ -5,6 +5,8 @@ import java.io.PrintWriter;
 import java.util.List;
 import java.util.Map;
 
+import com.fasterxml.jackson.databind.ObjectWriter;
+
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
@@ -21,13 +23,14 @@ public class MainController extends HttpServlet {
     private Map<UrlInfo, MethodMapping> routesMapping;
     private ViewDispatch viewDispatcher;
     private boolean debugMode;
+    private ObjectWriter ow;
 
     @Override
     public void init() throws ServletException {
         routesMapping = (Map<UrlInfo, MethodMapping>) getServletContext().getAttribute(AppInitializer.ROUTE_MAPPER);
         viewDispatcher = (ViewDispatch) getServletContext().getAttribute(AppInitializer.VIEW_DISPATCHER);
-
         debugMode = Boolean.TRUE.equals(getServletContext().getAttribute(AppInitializer.DEBUG_MODE_PARAM));
+        ow = (ObjectWriter) getServletContext().getAttribute(AppInitializer.OBJ_WRITER);
 
         System.out.println("[FRAMEWORK] MainController initialized with debugMode = " + debugMode);
     }
@@ -86,14 +89,19 @@ public class MainController extends HttpServlet {
 
                 // ! C'EST ICI QUE LE CONTROLLER EST EXECUTE | ...
                 // ! ---------------[EXECUTE CONTROLLER]---------------
-                Object modelView = methodMapping.executeMethod();
-                if (modelView instanceof ModelView m) {
+                Object objectResult = methodMapping.executeMethod();
+                if (objectResult instanceof ModelView m) {
                     viewDispatcher.render(m, request, response);
+                } else if (objectResult instanceof String s) {
+                    viewDispatcher.render(new ModelView(s), request, response);
+                } else if (methodMapping.isJson()) {
+                    response.setContentType("application/json");
+                    response.getOutputStream().println(ow.writeValueAsString(methodMapping.executeMethod()));
                 } else {
                     response.setContentType("text/plain;charset=UTF-8");
                     try (PrintWriter out = response.getWriter()) {
                         out.println("Controller method did not return a ModelView instance.");
-                        out.println("Returned value: " + modelView);
+                        out.println("Returned value: " + objectResult);
                     }
                 }
             }
