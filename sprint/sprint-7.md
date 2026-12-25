@@ -1,31 +1,53 @@
-# Implemetaiton sprint 7
+# Implementation de Sprint 7
 ## Framework
 #### Pourquoi ?
-pour cette partie on veut que les methode dans le controller dispose de parametre standard que l'on puisse utitilieser a notre guise lors des request http GET ou POST
-exemple :
+On veut que les methodes du controller puissent recevoir des parametres, remplis avec les donnees de la requete HTTP (GET ou POST).
+Exemple :
 ```bash
-curl 'http://localhost:8080/sprinttest/api/data/?id=1'
+curl 'http://localhost:8080/myspringmvc/home?id_test=1'
 ```
-- `api/data/` est le route de la requet
-- `?id=1` la partie ou transite les donne via les methode HTTP GET
-En utilisant la methode standart serverlet on doit attribure le parametre de la requete http pour obtenir les requet en string
+- `/api/data` est la route de la requete
+- `?id=1` est la partie ou transitent les donnees en GET (en POST, elles sont dans le corps de la requete)
+
+Avec une servlet classique, on doit lire chaque parametre a la main et le convertir, car il arrive toujours en `String` :
 ```java
-int id = (int) request.getParameterValues("id")
+int id = Integer.parseInt(request.getParameter("id"));
 ```
-Or que a se stade on ne peut pas directement acceder au `HttpServletRequest` dans le cote developper du framrwork
-Donc on veut directement attribuer cette demande directement dans le controller grace a une annotation `@RequestParam`
+Or, avant ce sprint, le controller du developpeur n'avait pas acces au `HttpServletRequest`. Le framework remplit donc directement les parametres de la methode, grace a l'annotation `@RequestParam`.
 #### MAJ
-- Ajout annotaion `@ResquestParam` Qui se place sur l'argumment sible
-- Ajout d'un Utils `ClassParmScanner` qui execute directemet l'objet en atribuant les parametres des fonction du controller contient comme parametre @ResquestParam
-- Delocalistaion de la convertion en json avec une class utils `JsonConvertor`
-## Developper
-#### controller
+- Ajout de l'annotation `@RequestParam`, qui se place sur un parametre de la methode
+- Ajout de `utils.ClassParamScanner` : pour chaque parametre de la methode, il cherche la valeur dans la requete, la convertit dans le bon type et prepare le tableau d'arguments
+- `MethodMapping.executeMethod()` recoit la requete et la reponse, et appelle la methode avec ces arguments
+- Ajout de `exception.BadRequestException` : si la valeur envoyee ne peut pas etre convertie (`?id=abc` pour un `int`), `MainController` renvoie un code 400 au lieu de 500
+- La conversion en JSON est deplacee dans une classe a part, `utils.JsonConvertor`
+- Le mode debug affiche aussi les parametres de la requete
+
+#### Codes d'erreur
+| Cas | Code |
+|---|---|
+| Valeur impossible a convertir (faute du client) | 400 |
+| Type de parametre non supporte (faute du developpeur) | 500 |
+| Exception dans la methode du controller | 500 |
+
+## Developpeur
+#### Controller
 ```java
-    @RequestBody 
-    @MapUrl(path = "/api/data", methode = HTTPMethode.GET)
+    @ResponseBody
+    @MapUrl(path = "/api/data", method = HTTPMethode.GET)
     public Car getDataREST(@RequestParam int id) {
         return id == 1 ? new Car("Audi", "2525TCE") : null;
     }
 ```
-> on peut aussi utiliser @RequestParam( value = "id_car")
-> `@RequestParam` a pour valeur par defaut le nom de l'argume
+- Sans valeur, `@RequestParam` cherche le nom du parametre Java (`id`). On peut donner un autre nom : `@RequestParam("id_car") int id`
+- L'annotation est facultative : un parametre sans `@RequestParam` est aussi cherche par son nom
+- `HttpServletRequest`, `HttpServletResponse` et `HttpSession` peuvent etre demandes directement en parametre
+#### Types acceptes
+- `String`, nombres (`int`, `long`, `double`, `float`, `short`, `byte`, leurs classes et `BigDecimal`), `boolean`, `char`
+- `LocalDate` et `Date` (`2026-12-25`), `LocalDateTime` (`2026-12-25T10:30`)
+- Les tableaux de ces types : `?ids=1&ids=2` ou `?ids=1,2`
+#### Parametre absent
+| Type | Valeur recue |
+|---|---|
+| Type primitif (`int`, `boolean`...) | `0`, `false`... |
+| Objet (`Integer`, `String`...) | `null` |
+| Tableau | Tableau vide |

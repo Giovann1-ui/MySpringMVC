@@ -5,8 +5,6 @@ import java.io.PrintWriter;
 import java.util.List;
 import java.util.Map;
 
-import com.fasterxml.jackson.databind.ObjectWriter;
-
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
@@ -15,6 +13,8 @@ import mg.myspringmvc.annotation.enums.HTTPMethode;
 import mg.myspringmvc.core.AppInitializer;
 import mg.myspringmvc.core.mapping.MethodMapping;
 import mg.myspringmvc.core.mapping.UrlInfo;
+import mg.myspringmvc.exception.BadRequestException;
+import mg.myspringmvc.utils.JsonConvertor;
 import mg.myspringmvc.utils.UrlUtils;
 
 //! CHAQUE REQUETTE HTTP ENTRE ICI AVANT D'ETRE TRAITEE | elle est declaree dans le web.xml
@@ -22,14 +22,14 @@ public class MainController extends HttpServlet {
     private Map<UrlInfo, MethodMapping> routesMapping;
     private ViewDispatch viewDispatcher;
     private boolean debugMode;
-    private ObjectWriter ow;
+    private JsonConvertor jsonConvertor;
 
     @Override
     public void init() throws ServletException {
         routesMapping = (Map<UrlInfo, MethodMapping>) getServletContext().getAttribute(AppInitializer.ROUTE_MAPPER);
         viewDispatcher = (ViewDispatch) getServletContext().getAttribute(AppInitializer.VIEW_DISPATCHER);
         debugMode = Boolean.TRUE.equals(getServletContext().getAttribute(AppInitializer.DEBUG_MODE_PARAM));
-        ow = (ObjectWriter) getServletContext().getAttribute(AppInitializer.OBJ_WRITER);
+        jsonConvertor = (JsonConvertor) getServletContext().getAttribute(AppInitializer.JSON_CONVERTOR);
 
         System.out.println("[FRAMEWORK] MainController initialized with debugMode = " + debugMode);
     }
@@ -54,7 +54,7 @@ public class MainController extends HttpServlet {
         }
     }
 
-    // ? EN CAS D'ERREUR | log la vraie cause et renvoie un code 500
+    // ? EN CAS D'ERREUR | log la vraie cause et renvoie un code 400 (faute du client) ou 500
     private void handleError(HttpServletResponse response, Exception e) throws IOException {
         System.err.println("Error occurred while processing request: " + e.getMessage());
         e.printStackTrace();
@@ -63,16 +63,18 @@ public class MainController extends HttpServlet {
         if (response.isCommitted()) {
             return;
         }
+        int status = e instanceof BadRequestException
+                ? HttpServletResponse.SC_BAD_REQUEST
+                : HttpServletResponse.SC_INTERNAL_SERVER_ERROR;
         response.reset();
-        response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+        response.setStatus(status);
         response.setContentType("text/plain;charset=UTF-8");
         try (PrintWriter out = response.getWriter()) {
-            out.println("Error 500 : " + e.getMessage());
+            out.println("Error " + status + " : " + e.getMessage());
         }
     }
 
-    // ? EXECUTE A CHAQUE REQUETE HTTP | affiche les methodes mappées pour le path
-    // demandé
+    // ? EXECUTE A CHAQUE REQUETE HTTP | affiche les methodes mappées pour le path demandé
     protected void processRequest(HttpServletRequest request, HttpServletResponse response) throws IOException {
         // data preview : /myspringmvc/home/ -> /home
         String path = UrlUtils.normalize(request.getRequestURI().substring(request.getContextPath().length()));
@@ -88,11 +90,10 @@ public class MainController extends HttpServlet {
 
                 // ! C'EST ICI QUE LE CONTROLLER EST EXECUTE | ...
                 // ! ---------------[EXECUTE CONTROLLER]---------------
-                Object objectResult = methodMapping.executeMethod();
+                Object objectResult = methodMapping.executeMethod(request, response);
                 if (methodMapping.isJson()) {
-                    String json = ow.writeValueAsString(objectResult);
                     response.setContentType("application/json;charset=UTF-8");
-                    response.getWriter().println(json);
+                    response.getWriter().println(jsonConvertor.toJson(objectResult));
                 } else if (objectResult instanceof ModelView m) {
                     viewDispatcher.render(m, request, response);
                 } else if (objectResult instanceof String s) {
@@ -119,7 +120,7 @@ public class MainController extends HttpServlet {
         }
 
         // execute avant d'ecrire la reponse, pour pouvoir encore renvoyer un code 500
-        String result = matched == null ? null : String.valueOf(matched.executeMethod());
+        String result = matched == null ? null : String.valueOf(matched.executeMethod(request, response));
 
         // print the mapped method for debugging
         try (PrintWriter out = response.getWriter()) {
@@ -129,6 +130,9 @@ public class MainController extends HttpServlet {
             out.println("Mapped Methods:");
             if (matched != null) {
                 out.println(matched.toString());
+                out.println("---------------[PARAMETERS]---------------");
+                request.getParameterMap().forEach((name, values) ->
+                    out.println(name + " = " + String.join(", ", values)));
                 out.println("---------------[EXECUTE]---------------");
                 out.println(result);
             }

@@ -3,7 +3,11 @@ package mg.myspringmvc.core.mapping;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import mg.myspringmvc.annotation.enums.HTTPMethode;
+import mg.myspringmvc.exception.BadRequestException;
+import mg.myspringmvc.utils.ClassParamScanner;
 
 /*
  * Mapping class that holds information about a controller method, including the controller class, the route, and the method itself.
@@ -46,9 +50,13 @@ public class MethodMapping {
         this.isJson = isJson;
     }
 
-    public Object executeMethod(){
+    public Object executeMethod(HttpServletRequest request, HttpServletResponse response) {
         try {
-            return method.invoke(controllerClass.getDeclaredConstructor().newInstance());
+            Object[] args = ClassParamScanner.getMethodArgs(method, request, response);
+            return method.invoke(controllerClass.getDeclaredConstructor().newInstance(), args);
+        } catch (BadRequestException e) {
+            // parametre invalide envoye par le client : on ne l'enveloppe pas, pour garder le code 400
+            throw e;
         } catch (InvocationTargetException e) {
             // l'erreur vient du controller : on garde la vraie cause, pas l'enveloppe de la reflexion
             throw executionError(e.getCause());
