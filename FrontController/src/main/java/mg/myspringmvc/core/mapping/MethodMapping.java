@@ -13,6 +13,7 @@ public class MethodMapping {
     private String pathToFile;
     private Method method;
     private HTTPMethode httpMethode;
+    private boolean isJson;
 
     public Class<?> getControllerClass() {
         return controllerClass;
@@ -38,7 +39,13 @@ public class MethodMapping {
     public void setHttpMethode(HTTPMethode httpMethode) {
         this.httpMethode = httpMethode;
     }
-    
+    public boolean isJson() {
+        return isJson;
+    }
+    public void setJson(boolean isJson) {
+        this.isJson = isJson;
+    }
+
     public Object executeMethod(){
         try {
             return method.invoke(controllerClass.getDeclaredConstructor().newInstance());
@@ -55,9 +62,11 @@ public class MethodMapping {
     }
 
     private String debugLog() {
+        String jsonState = isJson ? "YES" : "NO";
         StringBuilder sb = new StringBuilder();
         sb.append("Controller Class: ").append(controllerClass.getName()).append("\n");
         sb.append("Path to File: ").append(pathToFile).append("\n");
+        sb.append("REST method: ").append(jsonState).append("\n");
         sb.append("Method: ").append(method.getName()).append("\n");
         sb.append("HTTP Method: ").append(httpMethode).append("\n");
 
