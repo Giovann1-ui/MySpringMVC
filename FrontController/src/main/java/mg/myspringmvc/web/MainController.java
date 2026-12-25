@@ -14,7 +14,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import mg.myspringmvc.annotation.enums.HTTPMethode;
 import mg.myspringmvc.core.AppInitializer;
 import mg.myspringmvc.core.mapping.MethodMapping;
-import mg.myspringmvc.core.mapping.RouteMapping;
 import mg.myspringmvc.core.mapping.UrlInfo;
 import mg.myspringmvc.utils.UrlUtils;
 
@@ -110,8 +109,6 @@ public class MainController extends HttpServlet {
     }
 
     private void debug(String path, HttpServletRequest request, HttpServletResponse response) throws IOException {
-        Map<UrlInfo, MethodMapping> mappings = routesMapping;
-
         MethodMapping matched = null;
         for (Map.Entry<UrlInfo, MethodMapping> entry : routesMapping.entrySet()) {
             UrlInfo urlInfo = entry.getKey();
