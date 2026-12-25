@@ -7,7 +7,7 @@ import mg.myspringmvc.web.ModelView;
 
 @Controller
 public class TestController {
-    @MapUrl(path = "/", method = HTTPMethode.GET)
+    @MapUrl(path = "/a/b", method = HTTPMethode.GET)
     public ModelView home() {
         ModelView modelView = new ModelView("index");
         modelView.addItem("title", "Home Page");

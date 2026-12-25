@@ -41,7 +41,10 @@ public class AppInitializer implements ServletContextListener {
         context.setAttribute(LIST_CLASS, controlerList);
         context.setAttribute(ROUTE_MAPPER, routesMapping);
         context.setAttribute(VIEW_DISPATCHER, viewDispatch);
-        context.setAttribute(DEBUG_MODE_PARAM, Boolean.parseBoolean(context.getInitParameter(DEBUG_MODE_PARAM).trim()));
+
+        // debug_mode est optionnel : false par defaut
+        String debugMode = context.getInitParameter(DEBUG_MODE_PARAM);
+        context.setAttribute(DEBUG_MODE_PARAM, debugMode != null && Boolean.parseBoolean(debugMode.trim()));
     }
 
     public List<Class<?>> getControllerClassList() {

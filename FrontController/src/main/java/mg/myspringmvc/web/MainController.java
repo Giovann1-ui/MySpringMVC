@@ -9,6 +9,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import mg.myspringmvc.annotation.enums.HTTPMethode;
 import mg.myspringmvc.core.AppInitializer;
 import mg.myspringmvc.core.mapping.MethodMapping;
 import mg.myspringmvc.core.mapping.RouteMapping;
@@ -26,8 +27,7 @@ public class MainController extends HttpServlet {
         routesMapping = (Map<UrlInfo, MethodMapping>) getServletContext().getAttribute(AppInitializer.ROUTE_MAPPER);
         viewDispatcher = (ViewDispatch) getServletContext().getAttribute(AppInitializer.VIEW_DISPATCHER);
 
-        String debugModeObj = getInitParameter(AppInitializer.DEBUG_MODE_PARAM);
-        debugMode = Boolean.parseBoolean(debugModeObj);
+        debugMode = Boolean.TRUE.equals(getServletContext().getAttribute(AppInitializer.DEBUG_MODE_PARAM));
 
         System.out.println("[FRAMEWORK] MainController initialized with debugMode = " + debugMode);
     }
@@ -79,7 +79,8 @@ public class MainController extends HttpServlet {
             response.setContentType("text/plain;charset=UTF-8");
             debug(path, request, response);
         } else {
-            UrlInfo urlInfo = new UrlInfo(path, null);
+            UrlInfo urlInfo = new UrlInfo(path,
+                    request.getMethod().equalsIgnoreCase(HTTPMethode.POST.name()) ? HTTPMethode.POST : HTTPMethode.GET);
             if (routesMapping.containsKey(urlInfo)) {
                 MethodMapping methodMapping = routesMapping.get(urlInfo);
 
