@@ -61,5 +61,10 @@
     <param-name>view_suffix</param-name>
     <param-value>.jsp</param-value>
   </context-param>
+  <!-- dossier des fichiers envoyes (optionnel, /tmp/uploads par defaut) : Tomcat doit pouvoir y ecrire -->
+  <context-param>
+    <param-name>upload_directory</param-name>
+    <param-value>/tmp/uploads</param-value>
+  </context-param>
 
 </web-app>

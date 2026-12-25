@@ -1,5 +1,7 @@
 package mg.myspringmvc.utils;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.lang.reflect.Array;
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
@@ -13,10 +15,13 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
+import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import jakarta.servlet.http.Part;
 import mg.myspringmvc.annotation.RequestParam;
+import mg.myspringmvc.core.mapping.FileMapping;
 import mg.myspringmvc.exception.BadRequestException;
 
 public class ClassParamScanner {
@@ -55,6 +60,10 @@ public class ClassParamScanner {
         String name = (definedName != null && !definedName.value().trim().isEmpty()) ? definedName.value()
                 : parameter.getName();
 
+        if (parameter.getType() == FileMapping.class) {
+            return readFile(name, request);
+        }
+
         //  not a simple type -> an object (or a List/Set) built by ObjectHandler
         // from the parameters "name.field"
         if (!isSimpleType(parameter.getType())) {
@@ -90,6 +99,32 @@ public class ClassParamScanner {
             // la valeur envoyee par le client ne correspond pas au type attendu : code 400
             throw new BadRequestException("Parameter '" + name + "' : '" + String.join(", ", values)
                     + "' is not a valid " + parameter.getType().getSimpleName(), e);
+        }
+    }
+
+    //? RECUPERE LE FICHIER ENVOYE PAR LE FORMULAIRE | null si aucun fichier n'a ete choisi
+    private static FileMapping readFile(String name, HttpServletRequest request) {
+        String contentType = request.getContentType();
+        if (contentType == null || !contentType.toLowerCase().startsWith("multipart/form-data")) {
+            return null;
+        }
+
+        try {
+            Part part = request.getPart(name);
+            // un <input type="file"> laisse vide envoie quand meme une partie, avec un nom vide
+            if (part == null || part.getSubmittedFileName() == null || part.getSubmittedFileName().isBlank()) {
+                return null;
+            }
+
+            FileMapping fileMapping = new FileMapping();
+            fileMapping.setFilename(part.getSubmittedFileName());
+            fileMapping.setMimeType(part.getContentType());
+            try (InputStream data = part.getInputStream()) {
+                fileMapping.setData(data.readAllBytes());
+            }
+            return fileMapping;
+        } catch (IOException | ServletException e) {
+            throw new RuntimeException("Cannot read the uploaded file '" + name + "'", e);
         }
     }
 
