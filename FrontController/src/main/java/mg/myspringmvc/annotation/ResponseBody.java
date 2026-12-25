@@ -7,6 +7,6 @@ import java.lang.annotation.RetentionPolicy;
 
 @Target({ElementType.TYPE, ElementType.METHOD})
 @Retention (RetentionPolicy.RUNTIME)
-public @interface RequestBody {
+public @interface ResponseBody {
     
 }

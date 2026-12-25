@@ -1,7 +1,7 @@
 package mg.myspringmvc.core.mapping;
 
 import mg.myspringmvc.annotation.MapUrl;
-import mg.myspringmvc.annotation.RequestBody;
+import mg.myspringmvc.annotation.ResponseBody;
 import mg.myspringmvc.annotation.enums.HTTPMethode;
 import mg.myspringmvc.utils.UrlUtils;
 
@@ -21,7 +21,7 @@ public class RouteMapping {
                 if (method.isAnnotationPresent(MapUrl.class)) {
                     MapUrl urlAn = method.getAnnotation(MapUrl.class);
                     String path = UrlUtils.normalize(urlAn.path());
-                    routeMapping.put(new UrlInfo(path, urlAn.method()), buildMapping(method, controller, path, urlAn.method(), method.isAnnotationPresent(RequestBody.class)));
+                    routeMapping.put(new UrlInfo(path, urlAn.method()), buildMapping(method, controller, path, urlAn.method(), method.isAnnotationPresent(ResponseBody.class)));
                 }
             }
         }
