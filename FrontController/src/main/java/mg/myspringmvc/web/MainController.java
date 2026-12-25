@@ -15,8 +15,22 @@ import mg.myspringmvc.core.mapping.RouteMapping;
 import mg.myspringmvc.core.mapping.UrlInfo;
 import mg.myspringmvc.utils.UrlUtils;
 
+//! CHAQUE REQUETTE HTTP ENTRE ICI AVANT D'ETRE TRAITEE | elle est declaree dans le web.xml
 public class MainController extends HttpServlet {
-    //? GESTION DES REQUETES HTTP
+    private Map<UrlInfo, MethodMapping> routesMapping;
+    private ViewDispatch viewDispatcher;
+    private boolean debugMode;
+
+    @Override
+    public void init() throws ServletException {
+        routesMapping = (Map<UrlInfo, MethodMapping>) getServletContext().getAttribute(AppInitializer.ROUTE_MAPPER);
+        viewDispatcher = (ViewDispatch) getServletContext().getAttribute(AppInitializer.VIEW_DISPATCHER);
+
+        String debugModeObj = getInitParameter(AppInitializer.DEBUG_MODE_PARAM);
+        debugMode = Boolean.parseBoolean(debugModeObj);
+
+        System.out.println("[FRAMEWORK] MainController initialized with debugMode = " + debugMode);
+    }
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
@@ -38,7 +52,7 @@ public class MainController extends HttpServlet {
         }
     }
 
-    //? EN CAS D'ERREUR | log la vraie cause et renvoie un code 500
+    // ? EN CAS D'ERREUR | log la vraie cause et renvoie un code 500
     private void handleError(HttpServletResponse response, Exception e) throws IOException {
         System.err.println("Error occurred while processing request: " + e.getMessage());
         e.printStackTrace();
@@ -55,30 +69,44 @@ public class MainController extends HttpServlet {
         }
     }
 
-    //? EXECUTE A CHAQUE REQUETE HTTP | affiche les methodes mappées pour le path demandé
+    // ? EXECUTE A CHAQUE REQUETE HTTP | affiche les methodes mappées pour le path
+    // demandé
     protected void processRequest(HttpServletRequest request, HttpServletResponse response) throws IOException {
-        response.setContentType("text/plain;charset=UTF-8");
-
         // data preview : /myspringmvc/home/ -> /home
         String path = UrlUtils.normalize(request.getRequestURI().substring(request.getContextPath().length()));
-        // get tout les controller
-        List<Class<?>> listClass = (List<Class<?>>) getServletContext().getAttribute(AppInitializer.LIST_CLASS);
 
-        if (listClass == null) {
-            response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-            try (PrintWriter out = response.getWriter()) {
-                out.println("Framework not initialized: AppInitializer missing in web.xml");
+        if (debugMode) {
+            response.setContentType("text/plain;charset=UTF-8");
+            debug(path, request, response);
+        } else {
+            UrlInfo urlInfo = new UrlInfo(path, null);
+            if (routesMapping.containsKey(urlInfo)) {
+                MethodMapping methodMapping = routesMapping.get(urlInfo);
+
+                // ! C'EST ICI QUE LE CONTROLLER EST EXECUTE | ...
+                // ! ---------------[EXECUTE CONTROLLER]---------------
+                Object modelView = methodMapping.executeMethod();
+                if (modelView instanceof ModelView m) {
+                    viewDispatcher.render(m, request, response);
+                } else {
+                    response.setContentType("text/plain;charset=UTF-8");
+                    try (PrintWriter out = response.getWriter()) {
+                        out.println("Controller method did not return a ModelView instance.");
+                        out.println("Returned value: " + modelView);
+                    }
+                }
             }
-            return;
         }
+    }
 
-        Map<UrlInfo, MethodMapping> mappings = RouteMapping.scanAndBuildMapping(listClass);
+    private void debug(String path, HttpServletRequest request, HttpServletResponse response) throws IOException {
+        Map<UrlInfo, MethodMapping> mappings = routesMapping;
+
         MethodMapping matched = null;
-        for (Map.Entry<UrlInfo, MethodMapping> entry : mappings.entrySet()) {
+        for (Map.Entry<UrlInfo, MethodMapping> entry : routesMapping.entrySet()) {
             UrlInfo urlInfo = entry.getKey();
             if (urlInfo.getRoute().equals(path)
-                && request.getMethod().equalsIgnoreCase(urlInfo.getHttpMethode().name())
-                ) {
+                    && request.getMethod().equalsIgnoreCase(urlInfo.getHttpMethode().name())) {
                 matched = entry.getValue();
             }
         }
@@ -88,7 +116,7 @@ public class MainController extends HttpServlet {
 
         // print the mapped method for debugging
         try (PrintWriter out = response.getWriter()) {
-            out.println("\nThe called url : " + request.getRequestURI() );
+            out.println("\nThe called url : " + request.getRequestURI());
 
             out.println("\nRequested Path: " + path);
             out.println("Mapped Methods:");
@@ -99,7 +127,7 @@ public class MainController extends HttpServlet {
             }
 
             out.println("\nListe des controllers :");
-            for (Class<?> clazz : listClass) {
+            for (Class<?> clazz : (List<Class<?>>) getServletContext().getAttribute(AppInitializer.LIST_CLASS)) {
                 out.println(" - " + clazz.getName());
             }
         }

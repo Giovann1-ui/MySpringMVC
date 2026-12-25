@@ -35,16 +35,31 @@
   </servlet-mapping>
 
   <listener>
-      <listener-class>mg.myspringmvc.core.AppInitializer</listener-class>
+    <listener-class>mg.myspringmvc.core.AppInitializer</listener-class>
   </listener>
 
   <context-param>
     <param-name>package_list</param-name>
     <param-value>/</param-value>
   </context-param>
+
   <context-param>
     <param-name>list_separator</param-name>
     <param-value>,</param-value>
+  </context-param>
+  <!-- debug mode -->
+  <context-param>
+    <param-name>debug_mode</param-name>
+    <param-value>true</param-value>
+  </context-param>
+  <!-- prefix and suffix for view resolution -->
+  <context-param>
+    <param-name>view_prefix</param-name>
+    <param-value>WEB-INF/pages/</param-value>
+  </context-param>
+  <context-param>
+    <param-name>view_suffix</param-name>
+    <param-value>.jsp</param-value>
   </context-param>
 
 </web-app>
