@@ -14,6 +14,7 @@ import mg.myspringmvc.annotation.enums.HTTPMethode;
 import mg.myspringmvc.core.AppInitializer;
 import mg.myspringmvc.core.mapping.MethodMapping;
 import mg.myspringmvc.core.mapping.UrlInfo;
+import mg.myspringmvc.exception.AuthException;
 import mg.myspringmvc.exception.BadRequestException;
 import mg.myspringmvc.utils.JsonConvertor;
 import mg.myspringmvc.utils.UrlUtils;
@@ -26,6 +27,7 @@ public class MainController extends HttpServlet {
     private ViewDispatch viewDispatcher;
     private boolean debugMode;
     private JsonConvertor jsonConvertor;
+    private String roleAttribute;
     private String sessionStringAttr = AppInitializer.SESSION_ATTRIBUTE;
 
     @Override
@@ -34,6 +36,7 @@ public class MainController extends HttpServlet {
         viewDispatcher = (ViewDispatch) getServletContext().getAttribute(AppInitializer.VIEW_DISPATCHER);
         debugMode = Boolean.TRUE.equals(getServletContext().getAttribute(AppInitializer.DEBUG_MODE_PARAM));
         jsonConvertor = (JsonConvertor) getServletContext().getAttribute(AppInitializer.JSON_CONVERTOR);
+        roleAttribute = (String) getServletContext().getAttribute(AppInitializer.AUTH_ROLE_ATTRIBUTE_PARAM);
 
         System.out.println("[FRAMEWORK] MainController initialized with debugMode = " + debugMode);
     }
@@ -58,7 +61,7 @@ public class MainController extends HttpServlet {
         }
     }
 
-    // ? EN CAS D'ERREUR | log la vraie cause et renvoie un code 400 (faute du client) ou 500
+    // ? EN CAS D'ERREUR | log la vraie cause et renvoie un code 400 (faute du client), 401/403 (acces refuse) ou 500
     private void handleError(HttpServletResponse response, Exception e) throws IOException {
         System.err.println("Error occurred while processing request: " + e.getMessage());
         e.printStackTrace();
@@ -67,14 +70,31 @@ public class MainController extends HttpServlet {
         if (response.isCommitted()) {
             return;
         }
-        int status = e instanceof BadRequestException
-                ? HttpServletResponse.SC_BAD_REQUEST
-                : HttpServletResponse.SC_INTERNAL_SERVER_ERROR;
+        int status = HttpServletResponse.SC_INTERNAL_SERVER_ERROR;
+        if (e instanceof BadRequestException) {
+            status = HttpServletResponse.SC_BAD_REQUEST;
+        } else if (e instanceof AuthException authException) {
+            status = authException.getStatus();
+        }
         response.reset();
         response.setStatus(status);
         response.setContentType("text/plain;charset=UTF-8");
         try (PrintWriter out = response.getWriter()) {
             out.println("Error " + status + " : " + e.getMessage());
+        }
+    }
+
+    // ? VERIFIE L'ACCES A UNE ROUTE @Auth | a appeler avant d'executer le controller
+    private void checkAuth(MethodMapping methodMapping, HttpServletRequest request) {
+        if (!methodMapping.isAuthRequired()) {
+            return;
+        }
+        Object role = new Session(request).getAttribute(roleAttribute);
+        if (role == null) {
+            throw AuthException.unauthorized();
+        }
+        if (!methodMapping.getRoles().contains(role.toString())) {
+            throw AuthException.forbidden();
         }
     }
 
@@ -92,6 +112,8 @@ public class MainController extends HttpServlet {
                     request.getMethod().equalsIgnoreCase(HTTPMethode.POST.name()) ? HTTPMethode.POST : HTTPMethode.GET);
             if (routesMapping.containsKey(urlInfo)) {
                 MethodMapping methodMapping = routesMapping.get(urlInfo);
+
+                checkAuth(methodMapping, request);
 
                 // ! C'EST ICI QUE LE CONTROLLER EST EXECUTE | ...
                 // ! ---------------[EXECUTE CONTROLLER]---------------
@@ -122,6 +144,11 @@ public class MainController extends HttpServlet {
                     && request.getMethod().equalsIgnoreCase(urlInfo.getHttpMethode().name())) {
                 matched = entry.getValue();
             }
+        }
+
+        // le mode debug execute aussi le controller : meme verification
+        if (matched != null) {
+            checkAuth(matched, request);
         }
 
         // execute avant d'ecrire la reponse, pour pouvoir encore renvoyer un code 500

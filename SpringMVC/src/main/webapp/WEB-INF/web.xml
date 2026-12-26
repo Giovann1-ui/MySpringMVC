@@ -66,5 +66,9 @@
     <param-name>upload_directory</param-name>
     <param-value>/tmp/uploads</param-value>
   </context-param>
-
+  <!-- par defaut : "role" si param non defini | sinon ce que je veux -->
+  <context-param>
+    <param-name>auth_role_attribute</param-name>
+    <param-value>role</param-value>
+  </context-param>
 </web-app>
