@@ -29,6 +29,7 @@ public class AppInitializer implements ServletContextListener {
     public static final String VIEW_DISPATCHER = "view_dispatcher";
     public static final String JSON_CONVERTOR = "json_convertor";
     public static final String UPLOAD_DIRECTORY_PARAM = "upload_directory";
+    public static final String SESSION_ATTRIBUTE = "attribute.session.name";
 
     //? EXCUTE AU DEMARRAGE DE TOMCAT | range la liste des controller dans le context
     @Override
@@ -36,18 +37,19 @@ public class AppInitializer implements ServletContextListener {
         ServletContext context = event.getServletContext();
 
         FileMapping.configureUploadDirectory(context.getInitParameter(UPLOAD_DIRECTORY_PARAM));
-        
+
         List<Class<?>> controlerList = getControllerClassList(context);
         Map<UrlInfo, MethodMapping> routesMapping = new HashMap<>();
         RouteMapping.scanAndBuildMapping(routesMapping, controlerList);
         String prefixe = context.getInitParameter("view_prefix");
         String suffixe = context.getInitParameter("view_suffix");
-        ViewDispatch viewDispatch = new ViewDispatch(prefixe, suffixe);
+        ViewDispatch viewDispatch = new ViewDispatch(prefixe != null ? prefixe : "/WEB-INF/pages/" , suffixe != null ? suffixe : ".jsp");
 
         context.setAttribute(LIST_CLASS, controlerList);
         context.setAttribute(ROUTE_MAPPER, routesMapping);
         context.setAttribute(VIEW_DISPATCHER, viewDispatch);
         context.setAttribute(JSON_CONVERTOR, new JsonConvertor());
+        context.setAttribute(SESSION_ATTRIBUTE, SESSION_ATTRIBUTE);
 
         // debug_mode est optionnel : false par defaut
         String debugMode = context.getInitParameter(DEBUG_MODE_PARAM);

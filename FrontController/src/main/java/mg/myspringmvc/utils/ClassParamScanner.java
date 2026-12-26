@@ -23,6 +23,7 @@ import jakarta.servlet.http.Part;
 import mg.myspringmvc.annotation.RequestParam;
 import mg.myspringmvc.core.mapping.FileMapping;
 import mg.myspringmvc.exception.BadRequestException;
+import mg.myspringmvc.web.Session;
 
 public class ClassParamScanner {
     private static final Set<Class<?>> WRAPPERS = Set.of(
@@ -54,6 +55,8 @@ public class ClassParamScanner {
             return response;
         } else if (HttpSession.class.isAssignableFrom(parameter.getType())) {
             return request.getSession();
+        } else if (Session.class.isAssignableFrom(parameter.getType())) {
+            return new Session(request);
         }
 
         RequestParam definedName = parameter.getAnnotation(RequestParam.class);

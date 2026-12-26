@@ -26,6 +26,7 @@ public class MainController extends HttpServlet {
     private ViewDispatch viewDispatcher;
     private boolean debugMode;
     private JsonConvertor jsonConvertor;
+    private String sessionStringAttr = AppInitializer.SESSION_ATTRIBUTE;
 
     @Override
     public void init() throws ServletException {
@@ -79,6 +80,7 @@ public class MainController extends HttpServlet {
 
     // ? EXECUTE A CHAQUE REQUETE HTTP | affiche les methodes mappées pour le path demandé
     protected void processRequest(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        request.setCharacterEncoding("UTF-8");
         // data preview : /myspringmvc/home/ -> /home
         String path = UrlUtils.normalize(request.getRequestURI().substring(request.getContextPath().length()));
 
@@ -131,6 +133,9 @@ public class MainController extends HttpServlet {
 
             out.println("\nRequested Path: " + path);
             out.println("Mapped Methods:");
+            out.println("---------------[SESSION]---------------");
+            out.println("Session attribute name: " + sessionStringAttr);
+            out.println("Session ID: " + new Session(request).getSessionId());
             if (matched != null) {
                 out.println(matched.toString());
                 out.println("---------------[PARAMETERS]---------------");
