@@ -1,7 +1,9 @@
-# implemetation  Sprint 9 
+# Implementation de Sprint 9
 ## Framework 
 #### Pourquoi ? 
-On veut garde en memoire les sessions on a crees une classe `Session` qui enveloppe la vraie `HttpSession` (ce n'est ni une classe fille, ni une copie)
+HTTP oublie tout entre deux requetes : apres le login, la requete suivante ne sait plus qui est l'utilisateur. La session garde ces informations sur le serveur, et le navigateur la retrouve grace au cookie `JSESSIONID`.
+
+On cree une classe `Session` qui enveloppe la vraie `HttpSession` (ce n'est ni une classe fille, ni une copie). Le developpeur n'a donc plus besoin de manipuler l'API des servlets.
 #### MAJ
 - Ajout de la classe `web.Session` : chaque appel agit directement sur la vraie `HttpSession`
 - `ClassParamScanner` donne une `Session` aux parametres de type `Session`
