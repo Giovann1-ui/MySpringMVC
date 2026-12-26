@@ -10,5 +10,5 @@ import java.lang.annotation.RetentionPolicy;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface Auth {
     // il suffit d'avoir un des roles
-    String[] roles() default {"ADMIN", "USER"};
+    String[] roles() default {"USER"};
 }

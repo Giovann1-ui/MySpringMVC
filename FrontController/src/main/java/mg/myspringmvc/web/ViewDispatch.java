@@ -42,8 +42,8 @@ public class ViewDispatch {
             dispatcher.forward(request, response);
             System.out.println("AFTER FORWARD");
         } catch (Exception e) {
-            // e.printStackTrace();
-            System.err.println("Error occurred while forwarding to view: " + e.getMessage());
+            // remonte a MainController, qui log la cause et renvoie un code 500
+            throw new RuntimeException("Failed to render view: " + target, e);
         }
     }
 

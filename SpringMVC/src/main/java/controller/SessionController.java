@@ -24,8 +24,12 @@ public class SessionController {
         }
 
         session.setAttribute("user", name);
-        // role lu par le framework pour les routes @Auth | exemple sans mot de passe : "admin" est ADMIN
-        session.setAttribute("role", "admin".equals(name) ? "ADMIN" : "USER");
+        // role lu par le framework pour les routes @Auth | exemple sans mot de passe : le nom donne le role
+        session.setRole(switch (name) {
+            case "admin" -> "ADMIN";
+            case "rh" -> "RH";
+            default -> "USER";
+        });
         session.setAttribute("visites", 0);
         return profile(session);
     }

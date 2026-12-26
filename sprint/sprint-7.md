@@ -40,7 +40,7 @@ Or, avant ce sprint, le controller du developpeur n'avait pas acces au `HttpServ
 ```
 - Sans valeur, `@RequestParam` cherche le nom du parametre Java (`id`). On peut donner un autre nom : `@RequestParam("id_car") int id`
 - L'annotation est facultative : un parametre sans `@RequestParam` est aussi cherche par son nom
-- `HttpServletRequest`, `HttpServletResponse` et `HttpSession` peuvent etre demandes directement en parametre
+- `HttpServletRequest`, `HttpServletResponse` et `HttpSession` peuvent etre demandes directement en parametre (pour la session, preferer la classe `Session` du sprint 9)
 #### Types acceptes
 - `String`, nombres (`int`, `long`, `double`, `float`, `short`, `byte`, leurs classes et `BigDecimal`), `boolean`, `char`
 - `LocalDate` et `Date` (`2026-12-25`), `LocalDateTime` (`2026-12-25T10:30`)

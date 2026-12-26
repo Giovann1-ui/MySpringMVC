@@ -27,7 +27,6 @@ public class MainController extends HttpServlet {
     private ViewDispatch viewDispatcher;
     private boolean debugMode;
     private JsonConvertor jsonConvertor;
-    private String roleAttribute;
     private String sessionStringAttr = AppInitializer.SESSION_ATTRIBUTE;
 
     @Override
@@ -36,7 +35,6 @@ public class MainController extends HttpServlet {
         viewDispatcher = (ViewDispatch) getServletContext().getAttribute(AppInitializer.VIEW_DISPATCHER);
         debugMode = Boolean.TRUE.equals(getServletContext().getAttribute(AppInitializer.DEBUG_MODE_PARAM));
         jsonConvertor = (JsonConvertor) getServletContext().getAttribute(AppInitializer.JSON_CONVERTOR);
-        roleAttribute = (String) getServletContext().getAttribute(AppInitializer.AUTH_ROLE_ATTRIBUTE_PARAM);
 
         System.out.println("[FRAMEWORK] MainController initialized with debugMode = " + debugMode);
     }
@@ -63,24 +61,43 @@ public class MainController extends HttpServlet {
 
     // ? EN CAS D'ERREUR | log la vraie cause et renvoie un code 400 (faute du client), 401/403 (acces refuse) ou 500
     private void handleError(HttpServletResponse response, Exception e) throws IOException {
-        System.err.println("Error occurred while processing request: " + e.getMessage());
-        e.printStackTrace();
-
-        // impossible de changer le code si la reponse est deja partie
-        if (response.isCommitted()) {
-            return;
-        }
         int status = HttpServletResponse.SC_INTERNAL_SERVER_ERROR;
         if (e instanceof BadRequestException) {
             status = HttpServletResponse.SC_BAD_REQUEST;
         } else if (e instanceof AuthException authException) {
             status = authException.getStatus();
         }
+
+        System.err.println("Error " + status + " while processing request: " + e.getMessage());
+        // la trace complete n'est utile que pour une erreur du serveur
+        if (status == HttpServletResponse.SC_INTERNAL_SERVER_ERROR) {
+            e.printStackTrace();
+        }
+
+        // impossible de changer le code si la reponse est deja partie
+        if (response.isCommitted()) {
+            return;
+        }
         response.reset();
+        writeError(response, status, e.getMessage());
+    }
+
+    private void writeError(HttpServletResponse response, int status, String message) throws IOException {
         response.setStatus(status);
         response.setContentType("text/plain;charset=UTF-8");
         try (PrintWriter out = response.getWriter()) {
-            out.println("Error " + status + " : " + e.getMessage());
+            out.println("Error " + status + " : " + message);
+        }
+    }
+
+    // ? AUCUNE ROUTE TROUVEE | 405 si l'URL existe avec l'autre methode HTTP, sinon 404
+    private void routeNotFound(String path, HTTPMethode called, HttpServletResponse response) throws IOException {
+        HTTPMethode other = called == HTTPMethode.GET ? HTTPMethode.POST : HTTPMethode.GET;
+        if (routesMapping.containsKey(new UrlInfo(path, other))) {
+            response.setHeader("Allow", other.name());
+            writeError(response, HttpServletResponse.SC_METHOD_NOT_ALLOWED, called + " not allowed on " + path + ", use " + other);
+        } else {
+            writeError(response, HttpServletResponse.SC_NOT_FOUND, "No route for " + path);
         }
     }
 
@@ -89,11 +106,11 @@ public class MainController extends HttpServlet {
         if (!methodMapping.isAuthRequired()) {
             return;
         }
-        Object role = new Session(request).getAttribute(roleAttribute);
+        String role = new Session(request).getRole();
         if (role == null) {
             throw AuthException.unauthorized();
         }
-        if (!methodMapping.getRoles().contains(role.toString())) {
+        if (!methodMapping.getRoles().contains(role)) {
             throw AuthException.forbidden();
         }
     }
@@ -108,8 +125,8 @@ public class MainController extends HttpServlet {
             response.setContentType("text/plain;charset=UTF-8");
             debug(path, request, response);
         } else {
-            UrlInfo urlInfo = new UrlInfo(path,
-                    request.getMethod().equalsIgnoreCase(HTTPMethode.POST.name()) ? HTTPMethode.POST : HTTPMethode.GET);
+            HTTPMethode httpMethode = request.getMethod().equalsIgnoreCase(HTTPMethode.POST.name()) ? HTTPMethode.POST : HTTPMethode.GET;
+            UrlInfo urlInfo = new UrlInfo(path, httpMethode);
             if (routesMapping.containsKey(urlInfo)) {
                 MethodMapping methodMapping = routesMapping.get(urlInfo);
 
@@ -132,6 +149,8 @@ public class MainController extends HttpServlet {
                         out.println("Returned value: " + objectResult);
                     }
                 }
+            } else {
+                routeNotFound(path, httpMethode, response);
             }
         }
     }

@@ -1,17 +1,30 @@
 # Implementation de Sprint 1
-
 ## Framework
 #### Pourquoi ?
-pour savoir quelle classe est un controller, on doit creer une **annotation** qui se place sur la classe existante, puis chercher toutes les classes qui contiennent cette annotation pour leur attribuer des fonctions specifiques au controller (__ou a d'autres annotations__) dans le futur.
-#### Ajout
-- `annotation.Controller` permet de dire au framework que cette classe est un controller
-- `utils.ClassPathScanner` permet de scanner les packages du projet utilisant le framework
-#### Modif
-- `controller.Url` : utilisation de la fonction `init()` de la servlet pour lire les context params
- 
-## Developper
-#### Comment ?
-pour que le developpeur beneficie des fonctionnalites du framework, le web.xml doit contenir les context parameters `package_list` et `list_separator` qui permettent au framework de situer toutes les classes du projet
+Le framework ne connait pas les classes du developpeur. Pour savoir lesquelles sont des controllers, on cree une **annotation** que le developpeur met sur ses classes, puis le framework cherche toutes les classes qui la portent.
+
+But du sprint : afficher la liste des classes annotees `@Controller`.
+#### MAJ
+- Ajout de `annotation.Controller` : marque une classe comme controller
+  - `@Target(TYPE)` : elle se met sur une classe
+  - `@Retention(RUNTIME)` : elle reste visible a l'execution. Sans cela, le framework ne la verrait pas
+- Ajout de `utils.ClassPathScanner` : parcourt le dossier d'un package et de ses sous-packages, et charge chaque fichier `.class`
+- `controller.Url` : la methode `init()` lit le web.xml, scanne les packages et garde les controllers. `processRequest` affiche leur liste
+
+#### Flux
+```
+Url.init()                                     une seule fois, a la premiere requete
+  package_list "controller,model" -> split(",") -> ["controller", "model"]
+  pour chaque package : ClassPathScanner.getClasses(package)
+      WEB-INF/classes/controller/TestController.class -> controller.TestController
+  garde les classes ou isAnnotationPresent(Controller.class) est vrai
+
+Url.processRequest()                           a chaque requete
+  affiche l'URL et la liste des controllers
+```
+
+## Developpeur
+#### Web.xml
 ```xml
     <context-param>
         <param-name>package_list</param-name>
@@ -22,11 +35,27 @@ pour que le developpeur beneficie des fonctionnalites du framework, le web.xml d
         <param-value>,</param-value>
     </context-param>
 ```
+| Parametre | Role |
+|---|---|
+| `package_list` | Les packages a scanner, sous-packages compris. `/` = tout scanner |
+| `list_separator` | Le caractere qui separe les packages (optionnel depuis le sprint 2) |
 
-# NOTE
-BUT : Afficher les classes du cote dev annotees par `@Controller`
-
-# COMMENT
-On ajoute des parametres dans web.xml : package_list = liste de tous les packages java du cote dev (`/` = tout scanner), et separator = ,
-Dans le cote framework, on cree l'annotation `@Controller`
-Puis, dans Url.java, on override la fonction init, puis on y scanne les packages et on liste les classes avec l'annotation
+#### Controller
+```java
+@Controller
+public class TestController {
+}
+```
+#### Tester
+`curl 'http://localhost:8080/myspringmvc/test'` affiche, avec `package_list` = `/` :
+```
+The called url : http://localhost:8080/myspringmvc/test
+Liste des controllers :
+ - controller.TestController
+ - model.Personne
+```
+`model.Personne` apparait car elle porte aussi `@Controller`, pour verifier que plusieurs packages sont scannes. L'ordre peut changer.
+#### Attention
+- Une classe sans `@Controller`, ou hors de `package_list`, est ignoree sans message
+- Un package qui n'existe pas donne seulement une ligne d'erreur dans les logs
+- Seuls les `.class` de `WEB-INF/classes` sont scannes, pas ceux qui sont dans un `.jar`

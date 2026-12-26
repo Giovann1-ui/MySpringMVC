@@ -1,4 +1,5 @@
 # Implementation Sprint 10
+> Complete par le sprint 10 bis : `session.setRole(...)` remplace `setAttribute("role", ...)`, et `@Auth` seul n'accepte plus que `USER`.
 ## Framework
 #### Pourquoi ?
 On veut que les routes des controllers ayant l'annotation `@Auth` soient bloquees et interceptees directement par le servlet `MainController`.
