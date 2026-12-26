@@ -7,6 +7,7 @@ import java.util.Set;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import mg.myspringmvc.annotation.enums.HTTPMethode;
+import mg.myspringmvc.exception.AuthException;
 import mg.myspringmvc.exception.BadRequestException;
 import mg.myspringmvc.utils.ClassParamScanner;
 
@@ -74,6 +75,10 @@ public class MethodMapping {
             throw e;
         } catch (InvocationTargetException e) {
             // l'erreur vient du controller : on garde la vraie cause, pas l'enveloppe de la reflexion
+            // le controller peut refuser l'acces (401/403) ou la requete (400) lui-meme
+            if (e.getCause() instanceof AuthException || e.getCause() instanceof BadRequestException) {
+                throw (RuntimeException) e.getCause();
+            }
             throw executionError(e.getCause());
         } catch (Exception e) {
             throw executionError(e);

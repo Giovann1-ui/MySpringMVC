@@ -14,8 +14,15 @@ public class AdminController {
         return "test/admin";
     }
 
-    // roles par defaut : ADMIN et USER
-    @Auth
+    // plusieurs roles : il suffit d'en avoir un
+    @Auth(roles = {"ADMIN", "RH"})
+    @MapUrl(path = "/rh", method = HTTPMethode.GET)
+    public String rhPage() {
+        return "test/rh";
+    }
+
+    // @Auth seul = USER uniquement, meme un ADMIN serait refuse : on liste donc tous les roles
+    @Auth(roles = {"ADMIN", "RH", "USER"})
     @MapUrl(path = "/membre", method = HTTPMethode.GET)
     public String memberPage() {
         return "test/membre";

@@ -7,6 +7,7 @@ import java.util.Objects;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
+import mg.myspringmvc.core.AppInitializer;
 
 // on aurai juste pu extends HttpSession mais ok
 public class Session {
@@ -14,6 +15,21 @@ public class Session {
 
     public Session(HttpServletRequest request) {
         this.request = Objects.requireNonNull(request, "request");
+    }
+
+    // A appeler au login | role vide -> USER
+    public void setRole(String role) {
+        setAttribute(roleAttribute(), role == null || role.isBlank() ? "USER" : role.trim());
+    }
+
+    // null si personne n'est connecte : pas de USER par defaut ici, sinon les routes @Auth seraient ouvertes
+    public String getRole() {
+        Object role = getAttribute(roleAttribute());
+        return role == null ? null : role.toString();
+    }
+
+    private String roleAttribute() {
+        return (String) request.getServletContext().getAttribute(AppInitializer.AUTH_ROLE_ATTRIBUTE_PARAM);
     }
 
     // The existing HttpSession, or null if the client has none yet.
