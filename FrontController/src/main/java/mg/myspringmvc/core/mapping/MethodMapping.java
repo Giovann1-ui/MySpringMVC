@@ -2,6 +2,7 @@ package mg.myspringmvc.core.mapping;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.util.Set;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -18,6 +19,8 @@ public class MethodMapping {
     private Method method;
     private HTTPMethode httpMethode;
     private boolean isJson;
+    private boolean isAuthRequired;
+    private Set<String> roles = Set.of();
 
     public Class<?> getControllerClass() {
         return controllerClass;
@@ -49,6 +52,18 @@ public class MethodMapping {
     public void setJson(boolean isJson) {
         this.isJson = isJson;
     }
+    public boolean isAuthRequired() {
+        return isAuthRequired;
+    }
+    public void setAuthRequired(boolean isAuthRequired) {
+        this.isAuthRequired = isAuthRequired;
+    }
+    public Set<String> getRoles() {
+        return roles;
+    }
+    public void setRoles(Set<String> roles) {
+        this.roles = roles;
+    }
 
     public Object executeMethod(HttpServletRequest request, HttpServletResponse response) {
         try {
@@ -75,6 +90,7 @@ public class MethodMapping {
         sb.append("Controller Class: ").append(controllerClass.getName()).append("\n");
         sb.append("Path to File: ").append(pathToFile).append("\n");
         sb.append("REST method: ").append(jsonState).append("\n");
+        sb.append("Auth: ").append(isAuthRequired ? "YES " + roles : "NO").append("\n");
         sb.append("Method: ").append(method.getName()).append("\n");
         sb.append("HTTP Method: ").append(httpMethode).append("\n");
 
