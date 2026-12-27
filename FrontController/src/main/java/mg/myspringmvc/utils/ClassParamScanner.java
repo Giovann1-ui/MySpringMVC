@@ -67,14 +67,13 @@ public class ClassParamScanner {
             return readFile(name, request);
         }
 
-        //  not a simple type -> an object (or a List/Set) built by ObjectHandler
-        // from the parameters "name.field"
+        // pas un type simple -> objet ou List/Set, construit par ObjectHandler
         if (!isSimpleType(parameter.getType())) {
             Object value = ObjectHandler.read(name, parameter.getType(), parameter.getParameterizedType(), request);
             if (value != ObjectHandler.NOT_SET) {
                 return value;
             }
-            // rien dans la requete : collection vide (comme pour un tableau), sinon null
+            // absent : collection vide, sinon null
             if (parameter.getType() == Set.class) {
                 return new LinkedHashSet<>();
             }
@@ -99,7 +98,7 @@ public class ClassParamScanner {
         try {
             return parseParameter(values, parameter.getType());
         } catch (IllegalArgumentException | DateTimeException e) {
-            // la valeur envoyee par le client ne correspond pas au type attendu : code 400
+            // faute du client : code 400
             throw new BadRequestException("Parameter '" + name + "' : '" + String.join(", ", values)
                     + "' is not a valid " + parameter.getType().getSimpleName(), e);
         }
@@ -114,7 +113,7 @@ public class ClassParamScanner {
 
         try {
             Part part = request.getPart(name);
-            // un <input type="file"> laisse vide envoie quand meme une partie, avec un nom vide
+            // champ fichier laisse vide -> partie avec un nom vide
             if (part == null || part.getSubmittedFileName() == null || part.getSubmittedFileName().isBlank()) {
                 return null;
             }
@@ -131,11 +130,7 @@ public class ClassParamScanner {
         }
     }
 
-    /**
-     * true for the types that can be built from one text: String, primitives and their wrappers,
-     * BigDecimal, LocalDate, LocalDateTime, Date, enums, and arrays of those.
-     * (package visible: ObjectHandler uses it too)
-     */
+    // types construits a partir d'un seul texte, et leurs tableaux | a garder en accord avec parseParameter
     static boolean isSimpleType(Class<?> type) {
         if (type.isArray()) {
             return isSimpleType(type.componentType());
@@ -206,7 +201,7 @@ public class ClassParamScanner {
         } else if (goal.isEnum()) {
             return Enum.valueOf((Class) goal, trimmed);
         } else {
-            // erreur du developpeur, pas du client : code 500
+            // faute du developpeur : code 500
             throw new UnsupportedOperationException("Unsupported type : " + goal.getName());
         }
     }

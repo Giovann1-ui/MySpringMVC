@@ -31,6 +31,7 @@ public class AppInitializer implements ServletContextListener {
     public static final String UPLOAD_DIRECTORY_PARAM = "upload_directory";
     public static final String AUTH_ROLE_ATTRIBUTE_PARAM = "auth_role_attribute";
     public static final String SESSION_ATTRIBUTE = "attribute.session.name";
+    public static final String CONTROLLER_REGISTRY = "controller_registry";
 
     //? EXCUTE AU DEMARRAGE DE TOMCAT | range la liste des controller dans le context et plein de trucs utiles
     @Override
@@ -51,13 +52,14 @@ public class AppInitializer implements ServletContextListener {
         context.setAttribute(VIEW_DISPATCHER, viewDispatch);
         context.setAttribute(JSON_CONVERTOR, new JsonConvertor());
         context.setAttribute(SESSION_ATTRIBUTE, SESSION_ATTRIBUTE);
+        context.setAttribute(CONTROLLER_REGISTRY, new ControllerRegistry(controlerList));
 
-        // auth_role_attribute est optionnel : nom de l'attribut de session qui contient le role, "role" par defaut
+        // optionnel : attribut de session qui contient le role
         String roleAttribute = context.getInitParameter(AUTH_ROLE_ATTRIBUTE_PARAM);
         context.setAttribute(AUTH_ROLE_ATTRIBUTE_PARAM,
                 roleAttribute == null || roleAttribute.isBlank() ? "role" : roleAttribute.trim());
 
-        // debug_mode est optionnel : false par defaut
+        // optionnel : false par defaut
         String debugMode = context.getInitParameter(DEBUG_MODE_PARAM);
         context.setAttribute(DEBUG_MODE_PARAM, debugMode != null && Boolean.parseBoolean(debugMode.trim()));
     }

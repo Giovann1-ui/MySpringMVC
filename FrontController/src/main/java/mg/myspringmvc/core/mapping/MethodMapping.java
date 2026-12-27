@@ -11,9 +11,7 @@ import mg.myspringmvc.exception.AuthException;
 import mg.myspringmvc.exception.BadRequestException;
 import mg.myspringmvc.utils.ClassParamScanner;
 
-/*
- * Mapping class that holds information about a controller method, including the controller class, the route, and the method itself.
- */
+//? UNE METHODE DE CONTROLLER ET SES INFOS | classe, route, methode HTTP, roles
 public class MethodMapping {
     private Class<?> controllerClass;
     private String pathToFile;
@@ -66,16 +64,15 @@ public class MethodMapping {
         this.roles = roles;
     }
 
-    public Object executeMethod(HttpServletRequest request, HttpServletResponse response) {
+    public Object executeMethod(HttpServletRequest request, HttpServletResponse response, Object controllerExistingInstance) {
         try {
             Object[] args = ClassParamScanner.getMethodArgs(method, request, response);
-            return method.invoke(controllerClass.getDeclaredConstructor().newInstance(), args);
+            return method.invoke(controllerExistingInstance, args);
         } catch (BadRequestException e) {
-            // parametre invalide envoye par le client : on ne l'enveloppe pas, pour garder le code 400
+            // faute du client : non enveloppee, pour garder le code 400
             throw e;
         } catch (InvocationTargetException e) {
-            // l'erreur vient du controller : on garde la vraie cause, pas l'enveloppe de la reflexion
-            // le controller peut refuser l'acces (401/403) ou la requete (400) lui-meme
+            // erreur lancee par le controller : getCause() = la vraie erreur, 400/401/403 gardent leur code
             if (e.getCause() instanceof AuthException || e.getCause() instanceof BadRequestException) {
                 throw (RuntimeException) e.getCause();
             }

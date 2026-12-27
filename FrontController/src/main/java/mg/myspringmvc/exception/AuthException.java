@@ -1,8 +1,6 @@
 package mg.myspringmvc.exception;
 
-/*
- * Acces refuse a une route @Auth : 401 si personne n'est connecte, 403 si le role ne suffit pas
- */
+//? ACCES REFUSE A UNE ROUTE @Auth | 401 si personne n'est connecte, 403 si le role ne suffit pas
 public class AuthException extends RuntimeException {
     private static final int UNAUTHORIZED = 401;
     private static final int FORBIDDEN = 403;

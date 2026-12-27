@@ -12,6 +12,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import mg.myspringmvc.annotation.enums.HTTPMethode;
 import mg.myspringmvc.core.AppInitializer;
+import mg.myspringmvc.core.ControllerRegistry;
 import mg.myspringmvc.core.mapping.MethodMapping;
 import mg.myspringmvc.core.mapping.UrlInfo;
 import mg.myspringmvc.exception.AuthException;
@@ -20,7 +21,7 @@ import mg.myspringmvc.utils.JsonConvertor;
 import mg.myspringmvc.utils.UrlUtils;
 
 //! CHAQUE REQUETTE HTTP ENTRE ICI AVANT D'ETRE TRAITEE | elle est declaree dans le web.xml
-// obligatoire pour lire les formulaires multipart/form-data (upload de fichiers)
+//! OBLIGATOIRE POUR L'UPLOAD | sans elle, les formulaires multipart/form-data ne sont pas lus
 @MultipartConfig
 public class MainController extends HttpServlet {
     private Map<UrlInfo, MethodMapping> routesMapping;
@@ -28,6 +29,7 @@ public class MainController extends HttpServlet {
     private boolean debugMode;
     private JsonConvertor jsonConvertor;
     private String sessionStringAttr = AppInitializer.SESSION_ATTRIBUTE;
+    private ControllerRegistry controllerRegistry;
 
     @Override
     public void init() throws ServletException {
@@ -35,6 +37,7 @@ public class MainController extends HttpServlet {
         viewDispatcher = (ViewDispatch) getServletContext().getAttribute(AppInitializer.VIEW_DISPATCHER);
         debugMode = Boolean.TRUE.equals(getServletContext().getAttribute(AppInitializer.DEBUG_MODE_PARAM));
         jsonConvertor = (JsonConvertor) getServletContext().getAttribute(AppInitializer.JSON_CONVERTOR);
+        controllerRegistry = (ControllerRegistry) getServletContext().getAttribute(AppInitializer.CONTROLLER_REGISTRY);
 
         System.out.println("[FRAMEWORK] MainController initialized with debugMode = " + debugMode);
     }
@@ -59,7 +62,7 @@ public class MainController extends HttpServlet {
         }
     }
 
-    // ? EN CAS D'ERREUR | log la vraie cause et renvoie un code 400 (faute du client), 401/403 (acces refuse) ou 500
+    // ? EN CAS D'ERREUR | 400 faute du client, 401/403 acces refuse, 500 erreur du serveur
     private void handleError(HttpServletResponse response, Exception e) throws IOException {
         int status = HttpServletResponse.SC_INTERNAL_SERVER_ERROR;
         if (e instanceof BadRequestException) {
@@ -69,12 +72,12 @@ public class MainController extends HttpServlet {
         }
 
         System.err.println("Error " + status + " while processing request: " + e.getMessage());
-        // la trace complete n'est utile que pour une erreur du serveur
+        // trace complete seulement pour une erreur du serveur
         if (status == HttpServletResponse.SC_INTERNAL_SERVER_ERROR) {
             e.printStackTrace();
         }
 
-        // impossible de changer le code si la reponse est deja partie
+        // reponse deja partie : trop tard pour changer le code
         if (response.isCommitted()) {
             return;
         }
@@ -101,7 +104,7 @@ public class MainController extends HttpServlet {
         }
     }
 
-    // ? VERIFIE L'ACCES A UNE ROUTE @Auth | a appeler avant d'executer le controller
+    // ! VERIFIE L'ACCES A UNE ROUTE @Auth | toujours AVANT d'executer un controller
     private void checkAuth(MethodMapping methodMapping, HttpServletRequest request) {
         if (!methodMapping.isAuthRequired()) {
             return;
@@ -134,7 +137,8 @@ public class MainController extends HttpServlet {
 
                 // ! C'EST ICI QUE LE CONTROLLER EST EXECUTE | ...
                 // ! ---------------[EXECUTE CONTROLLER]---------------
-                Object objectResult = methodMapping.executeMethod(request, response);
+                Object controllerExistingInstance = controllerRegistry.get(methodMapping.getControllerClass());
+                Object objectResult = methodMapping.executeMethod(request, response, controllerExistingInstance);
                 if (methodMapping.isJson()) {
                     response.setContentType("application/json;charset=UTF-8");
                     response.getWriter().println(jsonConvertor.toJson(objectResult));
@@ -165,13 +169,14 @@ public class MainController extends HttpServlet {
             }
         }
 
-        // le mode debug execute aussi le controller : meme verification
+        // le debug execute aussi le controller
         if (matched != null) {
             checkAuth(matched, request);
         }
 
-        // execute avant d'ecrire la reponse, pour pouvoir encore renvoyer un code 500
-        String result = matched == null ? null : String.valueOf(matched.executeMethod(request, response));
+        // avant d'ecrire la reponse, sinon plus de code 500 possible
+        String result = matched == null ? null : String.valueOf(
+                matched.executeMethod(request, response, controllerRegistry.get(matched.getControllerClass())));
 
         // print the mapped method for debugging
         try (PrintWriter out = response.getWriter()) {

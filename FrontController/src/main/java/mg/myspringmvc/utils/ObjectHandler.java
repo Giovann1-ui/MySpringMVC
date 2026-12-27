@@ -17,51 +17,35 @@ import java.util.Set;
 import jakarta.servlet.http.HttpServletRequest;
 import mg.myspringmvc.exception.BadRequestException;
 
-/**
- * Builds a Java object from the request parameters (query string or form body).
- *
- * The parameter "product" of a controller method is filled from the request parameters
- * named "product.<field>" :
- *
- *   product.name=Phone  product.price=99.5  product.supplier.city=Paris
- *
- *   -> new Product(), then for each field of the class :
- *        simple type  (String, int, LocalDate, enum...) -> one value
- *        array / List / Set of simple types             -> several values with the same name
- *        any other class                                -> built recursively (prefix "product.supplier.")
- *
- * ClassParamScanner decides WHICH parameter needs an object; ObjectHandler knows HOW to build it.
- */
+//? CREE UN OBJET A PARTIR DES PARAMETRES DE LA REQUETE | ClassParamScanner l'appelle pour les types non simples
+// data preview : personne.nom=Doe&personne.adresse.ville=Paris -> Personne(nom, adresse(ville))
 public final class ObjectHandler {
 
-    /** "the request sent nothing for this" (not the same thing as null). */
+    // rien dans la requete, different de null
     static final Object NOT_SET = new Object();
 
     private ObjectHandler() {
         // utility class
     }
 
-    /**
-     * Returns the value for this request-parameter name and type, or NOT_SET if the request
-     * has nothing for it. Used for method arguments AND for the fields of an object.
-     */
+    //? LIT UNE VALEUR DANS LA REQUETE | pour un parametre de methode ou un champ d'objet, NOT_SET si absente
     static Object read(String key, Class<?> type, Type genericType, HttpServletRequest request) {
-        // 1) simple type, or array of simple type
+        // 1) type simple, ou tableau de types simples
         if (ClassParamScanner.isSimpleType(type)) {
             String[] values = request.getParameterValues(key);
             if (values == null || values.length == 0
                     || (values.length == 1 && values[0].trim().isEmpty() && type != String.class)) {
-                return NOT_SET;                         // an empty number/date field = not sent
+                return NOT_SET; // champ vide = non envoye
             }
             try {
                 return ClassParamScanner.parseParameter(values, type);
             } catch (IllegalArgumentException | DateTimeException e) {
-                // la valeur envoyee par le client ne correspond pas au type attendu : code 400
+                // faute du client : code 400
                 throw invalidValue(key, values, type, e);
             }
         }
 
-        // 2) List / Set / Collection of simple types
+        // 2) List / Set / Collection de types simples
         if (type == List.class || type == Set.class || type == Collection.class) {
             String[] values = request.getParameterValues(key);
             if (values == null || values.length == 0 || (values.length == 1 && values[0].trim().isEmpty())) {
@@ -74,7 +58,7 @@ public final class ObjectHandler {
             }
             List<Object> list = new ArrayList<>();
             try {
-                // meme conversion que pour un tableau : "ids=1&ids=2" ou "ids=1,2"
+                // data preview : ids=1&ids=2 ou ids=1,2
                 Object array = ClassParamScanner.parseParameter(values, element.arrayType());
                 for (int i = 0; i < Array.getLength(array); i++) {
                     list.add(Array.get(array, i));
@@ -85,15 +69,12 @@ public final class ObjectHandler {
             return type == Set.class ? new LinkedHashSet<>(list) : list;
         }
 
-        // 3) any other class: build an object
+        // 3) toute autre classe : un objet
         Object nested = bind(key, type, request);
         return nested == null ? NOT_SET : nested;
     }
 
-    /**
-     * Creates an instance of 'type' and fills its fields from the parameters "name.field".
-     * Returns null if the request has no parameter starting with "name.".
-     */
+    //? CREE L'OBJET ET REMPLIT SES CHAMPS | null si aucun parametre ne commence par "nom."
     public static Object bind(String name, Class<?> type, HttpServletRequest request) {
         if (type.isInterface() || type.isArray() || Modifier.isAbstract(type.getModifiers())) {
             throw new IllegalArgumentException("Cannot build an object of type " + type.getName());
@@ -102,22 +83,22 @@ public final class ObjectHandler {
         String prefix = name + ".";
         boolean present = request.getParameterMap().keySet().stream().anyMatch(k -> k.startsWith(prefix));
         if (!present) {
-            return null;                                // nothing sent: do not create an empty object
+            return null;
         }
 
         try {
-            Constructor<?> constructor = type.getDeclaredConstructor();   // needs a no-arg constructor
+            Constructor<?> constructor = type.getDeclaredConstructor(); // constructeur vide obligatoire
             constructor.setAccessible(true);
             Object instance = constructor.newInstance();
 
-            // the class and its parents
+            // la classe et ses parents
             for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
                 for (Field field : c.getDeclaredFields()) {
                     int modifiers = field.getModifiers();
                     if (Modifier.isStatic(modifiers) || Modifier.isFinal(modifiers) || field.isSynthetic()) {
                         continue;
                     }
-                    // same rules as for a method argument -> nested objects work by recursion
+                    // recursion si le champ est lui-meme un objet
                     Object value = read(prefix + field.getName(), field.getType(), field.getGenericType(), request);
                     if (value != NOT_SET) {
                         setValue(instance, field, value);
@@ -131,7 +112,7 @@ public final class ObjectHandler {
         }
     }
 
-    /** Uses the setter (setName) if there is one, else writes the field directly. */
+    // setter s'il existe, sinon ecriture directe dans le champ
     private static void setValue(Object instance, Field field, Object value) throws ReflectiveOperationException {
         String name = field.getName();
         String setter = "set" + Character.toUpperCase(name.charAt(0)) + name.substring(1);
@@ -149,7 +130,7 @@ public final class ObjectHandler {
                 + "' is not a valid " + expected.getSimpleName(), cause);
     }
 
-    /** List<Integer> -> Integer ; a raw List -> String */
+    // List<Integer> -> Integer | List sans type -> String
     private static Class<?> elementType(Type genericType) {
         if (genericType instanceof ParameterizedType parameterized
                 && parameterized.getActualTypeArguments()[0] instanceof Class<?> element) {
