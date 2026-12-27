@@ -4,6 +4,7 @@ import mg.myspringmvc.annotation.Controller;
 
 @Controller
 public class Personne {
+    int id;
     String nom;
     String prenom;
 
@@ -14,6 +15,14 @@ public class Personne {
     public Personne(String nom, String prenom) {
         this.nom = nom;
         this.prenom = prenom;
+    }
+
+    public int getId() {
+        return id;
+    }
+
+    public void setId(int id) {
+        this.id = id;
     }
 
     public String getNom() {

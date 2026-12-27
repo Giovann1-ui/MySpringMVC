@@ -1,0 +1,13 @@
+# a copier en database.properties (ignore par git : il contient le mot de passe)
+
+# PostgreSQL
+db.driver=org.postgresql.Driver
+db.url=jdbc:postgresql://localhost:5432/myspringmvc
+db.user=postgres
+db.password=postgres
+
+# MySQL : commenter le bloc du dessus, decommenter celui-ci
+#db.driver=com.mysql.cj.jdbc.Driver
+#db.url=jdbc:mysql://localhost:3306/myspringmvc
+#db.user=root
+#db.password=root

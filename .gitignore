@@ -2,3 +2,4 @@ FrontController/target
 SpringMVC/target
 CLAUDE.md
 notes.md
+SpringMVC/src/main/resources/database.properties
