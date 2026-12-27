@@ -6,6 +6,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.UUID;
 
+import mg.myspringmvc.exception.FilePersistenceException;
+
 //? UN FICHIER ENVOYE PAR UN FORMULAIRE | nom, type et contenu
 public class FileMapping {
     private static final String DEFAULT_UPLOAD_DIRECTORY = "/tmp/uploads";
@@ -22,13 +24,13 @@ public class FileMapping {
         }
     }
 
-    //? NOM UNIQUE ET SANS DANGER | photo.png -> photo_<uuid>.png
+    //! LE NOM VIENT DU CLIENT, NE JAMAIS LUI FAIRE CONFIANCE | ../../photo.png -> photo_<uuid>.png
     private void generateName() {
         if (filename == null || filename.isEmpty()) {
             filename = "filename_placeholder";
         }
 
-        // le nom vient du client : on enleve les dossiers ("../../x.jsp" -> "x.jsp") et les caracteres speciaux
+        // enleve les dossiers, puis les caracteres speciaux
         filename = filename.substring(Math.max(filename.lastIndexOf('/'), filename.lastIndexOf('\\')) + 1);
         filename = filename.replaceAll("[^\\p{L}\\p{M}\\p{N}._-]", "_");
 
@@ -44,10 +46,10 @@ public class FileMapping {
         this.filename = filename + "_" + ender + extension;
     }
 
-    //? ENREGISTRE LE FICHIER | uploadDirectory/targetDirectory/nom, getFilename() donne ensuite le nom enregistre
+    //? ENREGISTRE LE FICHIER | getFilename() donne ensuite le nouveau nom
     public void persistFile() {
         if (data == null) {
-            throw new RuntimeException("No data in the file");
+            throw new FilePersistenceException("No data in the file");
         }
         
         generateName();
@@ -63,7 +65,6 @@ public class FileMapping {
             Files.createDirectories(destination.getParent());
             Files.write(destination, data);
         } catch (IOException e) {
-            // ne pas cacher l'erreur : sinon le controller croit que le fichier est enregistre
             throw new UncheckedIOException("Cannot save the file " + destination, e);
         }
     }

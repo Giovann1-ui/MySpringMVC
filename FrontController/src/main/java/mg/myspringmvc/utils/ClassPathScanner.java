@@ -47,14 +47,7 @@ public List<Class<?>> getClasses(String targetPackage) {
         return baseName;
     }
 
-    /**
-     * Do a recursive search of all .class file for getting all class of the
-     * package to scan
-     * 
-     * @param toAnalyze         The list of element of the parent element to scan
-     * @param rootDirectoryPath The root directory of the project for removing it
-     *                          from the class url
-     */
+    //? CHERCHE LES .class DU PACKAGE | recursif, rootDirectoryPath est retire du chemin pour obtenir le nom de la classe
     public void findClass(File[] toAnalyze, String rootDirectoryPath) {
         if (toAnalyze == null)
             return;

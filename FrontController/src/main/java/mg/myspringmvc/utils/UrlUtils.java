@@ -1,14 +1,12 @@
 package mg.myspringmvc.utils;
 
-/**
- * One single way to write a URL, used both when registering and when looking up.
- */
+//? UNE SEULE FACON D'ECRIRE UNE URL | utilise au demarrage et a chaque requete
 public final class UrlUtils {
 
     private UrlUtils() {
     }
 
-    /** "product/list/" -> "/product/list" ; "" -> "/" */
+    // data preview : product/list/ -> /product/list
    public static String normalize(String url) {
         if (url == null) {
             return "/";

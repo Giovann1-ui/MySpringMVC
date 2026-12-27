@@ -15,7 +15,7 @@ MethodMapping.executeMethod()
   method.invoke(instance)                                  -> appelle homeMethod()
   retourne le resultat
 ```
-- Un nouveau controller est cree a chaque requete : ses attributs repartent de zero
+- Un nouveau controller est cree a chaque requete : ses attributs repartent de zero (jusqu'au sprint 11, ou l'objet devient partage)
 - La methode est executee **avant** d'ecrire la reponse : une fois la reponse envoyee, on ne peut plus changer le code en 500
 
 ## Developper

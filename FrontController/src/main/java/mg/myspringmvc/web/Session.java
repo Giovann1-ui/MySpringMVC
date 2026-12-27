@@ -17,12 +17,12 @@ public class Session {
         this.request = Objects.requireNonNull(request, "request");
     }
 
-    // A appeler au login | role vide -> USER
+    //? A APPELER AU LOGIN | role vide -> USER
     public void setRole(String role) {
         setAttribute(roleAttribute(), role == null || role.isBlank() ? "USER" : role.trim());
     }
 
-    // null si personne n'est connecte : pas de USER par defaut ici, sinon les routes @Auth seraient ouvertes
+    //! NULL SI PERSONNE N'EST CONNECTE | un role par defaut ici ouvrirait les routes @Auth a tous
     public String getRole() {
         Object role = getAttribute(roleAttribute());
         return role == null ? null : role.toString();
@@ -32,7 +32,7 @@ public class Session {
         return (String) request.getServletContext().getAttribute(AppInitializer.AUTH_ROLE_ATTRIBUTE_PARAM);
     }
 
-    // The existing HttpSession, or null if the client has none yet.
+    // null si le visiteur n'a pas encore de session
     private HttpSession existing() {
         return request.getSession(false);
     }
@@ -72,25 +72,25 @@ public class Session {
         return Collections.unmodifiableMap(copy);
     }
 
-    // null if there is no session yet
+    // null si pas de session
     public String getSessionId() {
         HttpSession session = existing();
         return session == null ? null : session.getId();
     }
 
-    // -1 if there is no session yet
+    // -1 si pas de session
     public long getCreationTime() {
         HttpSession session = existing();
         return session == null ? -1 : session.getCreationTime();
     }
 
-    // -1 if there is no session yet
+    // -1 si pas de session
     public long getLastAccessedTime() {
         HttpSession session = existing();
         return session == null ? -1 : session.getLastAccessedTime();
     }
 
-    // A null value removes the attribute (same as HttpSession)
+    // valeur null = supprime l'attribut
     public void setAttribute(String key, Object value) {
         request.getSession(true).setAttribute(key, value);
     }
@@ -102,7 +102,7 @@ public class Session {
         }
     }
 
-    // Logout: destroys the session and everything in it
+    // logout : detruit toute la session
     public void invalidate() {
         HttpSession session = existing();
         if (session != null) {
